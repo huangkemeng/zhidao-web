@@ -57,7 +57,7 @@ export function GuideCard() {
             阶段
           </span>
           <strong>通往目标的关键一步</strong>
-          <p>例如「考四级」「考六级」，让目标有清晰的路线。</p>
+          <p>例如「考四级」「考六级」。</p>
         </li>
         <li>
           <span className="level-badge level-task">

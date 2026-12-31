@@ -26,7 +26,7 @@ function AuthShell({ children }: { children: ReactNode }) {
             把阶段落成<span className="hl">今天的事项</span>。
           </h1>
           <p className="auth-lead">
-            目标是你想达成的结果，阶段是通往它的必经之路，事项是每天能打勾的一步。事项服务于目标，层级一眼分明，循环自动推进，团队一起推进同一个目标。
+            目标是你要的结果，阶段是路上的几步，事项是今天能打勾的一件。循环到点会自动推进，团队可以一起做同一个目标。
           </p>
         </div>
 

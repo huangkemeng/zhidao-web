@@ -98,9 +98,7 @@ export function MePage() {
             </label>
           </form>
 
-          <p className="profile-sync-note">
-            账号与数据保存在云端，使用同一账号在任意设备登录即可同步。当前版本免费使用。
-          </p>
+          <p className="profile-sync-note">使用同一账号在任意设备登录即可同步。</p>
         </section>
 
         <aside className="me-side">

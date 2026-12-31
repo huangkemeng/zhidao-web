@@ -80,7 +80,7 @@ export function TodayPage({ route }: { route: RouteInfo }) {
         <div>
           <p className="eyebrow">{dateLabel}</p>
           <h1 className="page-title">今日</h1>
-          <p className="page-sub">先完成最重要的那个事项，其他的交给日历和团队；事项服务于目标。</p>
+          <p className="page-sub">先做最重要的那件，其他的交给日历和团队。</p>
         </div>
         <div className="page-head-actions">
           <div className="segmented scope-switch" role="group" aria-label="查看范围">
