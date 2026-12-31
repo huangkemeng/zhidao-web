@@ -14,6 +14,8 @@ import type {
 } from './types'
 
 const TOKEN_KEY = 'zhidao_token'
+// 请求超时时间：3 分钟。
+const REQUEST_TIMEOUT_MS = 3 * 60 * 1000
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8787').replace(
   /\/+$/,
   '',
@@ -63,7 +65,7 @@ interface RequestOptions {
 
 async function request<T>(opts: RequestOptions): Promise<T> {
   const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), 10000)
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   const headers: Record<string, string> = {}
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   if (opts.auth !== false) {
