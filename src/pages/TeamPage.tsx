@@ -40,11 +40,10 @@ export function TeamPage() {
   }, [dataVersion])
 
   const toggleTask = async (task: TaskItem) => {
+    // 只允许 待跟进 → 跟进中 → 已完成；已完成/已结束不可再改。
+    if (task.status === 'done' || task.status === 'ended') return
     try {
-      if (task.completed) {
-        await api.uncompleteTask(task.id)
-        toast('已撤销完成')
-      } else {
+      if (task.status === 'doing') {
         const res = await api.completeTask(task.id)
         if (task.isRecurring) {
           if (res.task.status === 'ended') toast('已完成，该循环已结束')
@@ -52,6 +51,9 @@ export function TeamPage() {
         } else {
           toast('已完成')
         }
+      } else {
+        await api.startTask(task.id)
+        toast('已标记为跟进中')
       }
       await refreshAll()
     } catch (err) {

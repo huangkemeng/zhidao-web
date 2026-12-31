@@ -49,7 +49,7 @@ export interface TaskItem {
   important: boolean
   urgent: boolean
   quadrant: string
-  status: 'pending' | 'done' | 'ended'
+  status: 'pending' | 'doing' | 'done' | 'ended'
   completed: boolean
   overdue: boolean
   completedAt: string

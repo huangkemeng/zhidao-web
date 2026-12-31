@@ -90,11 +90,10 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
   }, [goalId, dataVersion])
 
   const toggleTask = async (task: TaskItem) => {
+    // 只允许 待跟进 → 跟进中 → 已完成；已完成/已结束不可再改。
+    if (task.status === 'done' || task.status === 'ended') return
     try {
-      if (task.completed) {
-        await api.uncompleteTask(task.id)
-        toast('已撤销完成')
-      } else {
+      if (task.status === 'doing') {
         const res = await api.completeTask(task.id)
         if (task.isRecurring) {
           if (res.task.status === 'ended') toast('已完成，该循环已结束')
@@ -102,6 +101,9 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
         } else {
           toast('已完成')
         }
+      } else {
+        await api.startTask(task.id)
+        toast('已标记为跟进中')
       }
       await refreshAll()
     } catch (err) {
@@ -128,8 +130,8 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
 
   const handleCompleteGoal = () => {
     if (!goal) return
-    const pending = goal.tasks.filter((t) => t.status === 'pending').length
-    if (pending > 0) setConfirm({ kind: 'completeGoal' })
+    const open = goal.tasks.filter((t) => t.status === 'pending' || t.status === 'doing').length
+    if (open > 0) setConfirm({ kind: 'completeGoal' })
     else void doCompleteGoal()
   }
 
@@ -179,8 +181,10 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
 
   const handleCompleteStage = (stage: Stage) => {
     if (!goal) return
-    const pending = goal.tasks.filter((t) => t.stageId === stage.id && t.status === 'pending').length
-    if (pending > 0) setConfirm({ kind: 'completeStage', stage })
+    const open = goal.tasks.filter(
+      (t) => t.stageId === stage.id && (t.status === 'pending' || t.status === 'doing'),
+    ).length
+    if (open > 0) setConfirm({ kind: 'completeStage', stage })
     else void doCompleteStage(stage)
   }
 
@@ -257,14 +261,19 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
   ]
   const directTasks = sortTasks(goal.tasks.filter((t) => !t.stageId))
   const pendingCount = goal.tasks.filter((t) => t.status === 'pending').length
+  const doingCount = goal.tasks.filter((t) => t.status === 'doing').length
+  const openCount = pendingCount + doingCount
   const doneCount = goal.tasks.filter((t) => t.status === 'done').length
   const endedCount = goal.tasks.filter((t) => t.status === 'ended').length
   const goalOverdue = goal.status === 'active' && goal.dueDate && goal.dueDate < todayStr()
   const confirmTaskCount =
     confirm?.kind === 'completeGoal'
-      ? pendingCount
+      ? openCount
       : confirm?.kind === 'completeStage'
-        ? goal.tasks.filter((t) => t.stageId === confirm.stage.id && t.status === 'pending').length
+        ? goal.tasks.filter(
+            (t) =>
+              t.stageId === confirm.stage.id && (t.status === 'pending' || t.status === 'doing'),
+          ).length
         : 0
   const confirmStageTaskCount =
     confirm?.kind === 'deleteStage'
@@ -606,8 +615,12 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             </h3>
             <div className="side-stats">
               <div>
-                <span>待完成</span>
+                <span>待跟进</span>
                 <strong>{pendingCount}</strong>
+              </div>
+              <div>
+                <span>跟进中</span>
+                <strong>{doingCount}</strong>
               </div>
               <div>
                 <span>已完成</span>
@@ -619,7 +632,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
               </div>
             </div>
             <p className="side-hint">
-              循环事项完成一期后自动推进；结束循环后保留历史记录，并计入完成进度。
+              点一下勾选框先标记为跟进中，再点一次才完成；循环事项完成一期后自动推进。
             </p>
           </section>
         </aside>

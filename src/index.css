@@ -1494,6 +1494,18 @@ ul {
   background: #fffaf0;
 }
 
+.task-row.is-draggable {
+  cursor: grab;
+}
+
+.task-row.is-draggable:active {
+  cursor: grabbing;
+}
+
+.task-row.is-moving {
+  opacity: 0.5;
+}
+
 .task-row.is-done {
   background: rgba(239, 232, 216, 0.55);
   border-color: var(--line);
@@ -1535,8 +1547,35 @@ ul {
   border-color: var(--ink);
 }
 
+/* 跟进中：琥珀色底 + 圆点，与待跟进(空心)、已完成(深色勾)区分 */
+.task-check.is-doing {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.task-check-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.task-status {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.task-status-doing {
+  background: var(--amber-soft);
+  color: #8a5a00;
+}
+
 .task-check:disabled {
   opacity: 0.55;
+  cursor: default;
 }
 
 .task-check.is-busy {

@@ -1,11 +1,19 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { formatMD, todayStr } from '../lib/date'
-import { QUADRANTS, QUADRANT_MAP, avatarTone, quadrantOfTask, sortTasks, stageCompactTime } from '../lib/format'
+import { formatMD, nowTime, todayStr } from '../lib/date'
+import {
+  QUADRANTS,
+  QUADRANT_MAP,
+  avatarTone,
+  defaultOpenStageId,
+  quadrantOfTask,
+  sortTasks,
+  stageCompactTime,
+} from '../lib/format'
 import type { Goal, TaskItem } from '../lib/types'
 import { useApp } from '../state/AppContext'
 import { LevelBadge } from './ui'
-import { PlusIcon } from './icons'
+import { ChevronRightIcon, PlusIcon } from './icons'
 import { TaskRow } from './TaskRow'
 
 function ProgressBar({ done, total }: { done: number; total: number }) {
@@ -86,6 +94,7 @@ export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
 }
 
 type StatusFilter = 'all' | 'active' | 'completed'
+type TaskStatusFilter = 'all' | 'pending' | 'doing' | 'done'
 
 interface GoalListViewProps {
   goals: Goal[]
@@ -118,21 +127,49 @@ interface QuadrantViewProps {
   onCreateTask: (quadrant: string) => void
   onEditTask: (task: TaskItem) => void
   onToggleTask: (task: TaskItem) => Promise<void>
+  onMoveTask: (task: TaskItem, important: boolean, urgent: boolean) => Promise<void>
 }
 
-export function QuadrantView({ goals, onCreateTask, onEditTask, onToggleTask }: QuadrantViewProps) {
+export function QuadrantView({
+  goals,
+  onCreateTask,
+  onEditTask,
+  onToggleTask,
+  onMoveTask,
+}: QuadrantViewProps) {
   const { user } = useApp()
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('all')
   const [mineOnly, setMineOnly] = useState(false)
+  const [dragging, setDragging] = useState<TaskItem | null>(null)
+  const [dropTarget, setDropTarget] = useState('')
+  const [movingId, setMovingId] = useState('')
 
   const filtered = sortTasks(
     goals.flatMap((goal) => goal.tasks).filter((task) => {
       if (mineOnly && user && task.assigneeId !== user.id) return false
-      if (statusFilter === 'active') return task.status === 'pending'
-      if (statusFilter === 'completed') return task.status !== 'pending'
+      if (statusFilter === 'pending') return task.status === 'pending'
+      if (statusFilter === 'doing') return task.status === 'doing'
+      if (statusFilter === 'done') return task.status === 'done' || task.status === 'ended'
       return true
     }),
   )
+
+  const handleDrop = async (quadrant: string) => {
+    const task = dragging
+    setDragging(null)
+    setDropTarget('')
+    if (!task || quadrantOfTask(task) === quadrant) return
+    setMovingId(task.id)
+    try {
+      await onMoveTask(
+        task,
+        quadrant === 'q1' || quadrant === 'q2',
+        quadrant === 'q1' || quadrant === 'q3',
+      )
+    } finally {
+      setMovingId('')
+    }
+  }
 
   return (
     <div className="quadrant-view">
@@ -143,8 +180,9 @@ export function QuadrantView({ goals, onCreateTask, onEditTask, onToggleTask }: 
             {(
               [
                 ['all', '全部'],
-                ['active', '进行中'],
-                ['completed', '已完成'],
+                ['pending', '待跟进'],
+                ['doing', '跟进中'],
+                ['done', '已完成'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -164,12 +202,34 @@ export function QuadrantView({ goals, onCreateTask, onEditTask, onToggleTask }: 
         </label>
       </div>
 
+      <p className="muted-line">拖拽事项到其他象限，可直接修改它的重要与紧急程度。</p>
+
       <div className="quadrant-grid">
         {QUADRANTS.map((q) => {
           const meta = QUADRANT_MAP[q.key]
           const items = filtered.filter((task) => quadrantOfTask(task) === q.key)
           return (
-            <section key={q.key} className={`quadrant-cell quadrant-${q.key}`} aria-label={meta.label}>
+            <section
+              key={q.key}
+              className={`quadrant-cell quadrant-${q.key} ${
+                dragging && dropTarget === q.key ? 'is-drop-target' : ''
+              }`}
+              aria-label={meta.label}
+              onDragOver={(e) => {
+                if (!dragging) return
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'move'
+                if (dropTarget !== q.key) setDropTarget(q.key)
+              }}
+              onDragLeave={(e) => {
+                if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+                if (dropTarget === q.key) setDropTarget('')
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                void handleDrop(q.key)
+              }}
+            >
               <header className="quadrant-head">
                 <div className="quadrant-head-main">
                   <span className="quadrant-index">{meta.index}</span>
@@ -202,6 +262,17 @@ export function QuadrantView({ goals, onCreateTask, onEditTask, onToggleTask }: 
                         task={task}
                         onToggle={onToggleTask}
                         onEdit={onEditTask}
+                        isDraggable
+                        isMoving={movingId === task.id}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/plain', task.id)
+                          e.dataTransfer.effectAllowed = 'move'
+                          setDragging(task)
+                        }}
+                        onDragEnd={() => {
+                          setDragging(null)
+                          setDropTarget('')
+                        }}
                       />
                     ))}
                   </ul>
@@ -235,8 +306,11 @@ export function BoardView({
   const { user } = useApp()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [mineOnly, setMineOnly] = useState(false)
+  // 手动展开/折叠过的阶段；未手动操作时按「离现在最近」的规则默认展开一个。
+  const [openOverrides, setOpenOverrides] = useState<Record<string, boolean>>({})
 
   const filtered = goals.filter((g) => statusFilter === 'all' || g.status === statusFilter)
+  const nowKey = `${todayStr()}T${nowTime()}`
 
   const tasksFor = (tasks: TaskItem[]) =>
     mineOnly && user ? tasks.filter((t) => t.assigneeId === user.id) : tasks
@@ -282,6 +356,10 @@ export function BoardView({
             const stageGroups = goal.stages
               .map((stage) => ({ stage, tasks: tasksFor(goal.tasks.filter((t) => t.stageId === stage.id)) }))
               .filter((group) => !mineOnly || group.tasks.length > 0)
+            const defaultOpenStage = defaultOpenStageId(
+              stageGroups.map((group) => group.stage),
+              nowKey,
+            )
             const isEmpty = directTasks.length === 0 && stageGroups.length === 0
             return (
               <section key={goal.id} className={`board-col ${goal.status === 'completed' ? 'is-completed' : ''}`}>
@@ -297,38 +375,52 @@ export function BoardView({
                 </header>
 
                 <div className="board-col-body">
-                  {stageGroups.map(({ stage, tasks }) => (
-                    <div key={stage.id} className={`board-stage ${stage.status === 'completed' ? 'is-completed' : ''}`}>
-                      <button
-                        type="button"
-                        className="board-stage-head"
-                        onClick={() => onOpenGoal(goal.id)}
-                        title="查看目标详情"
+                  {stageGroups.map(({ stage, tasks }) => {
+                    const isOpen = openOverrides[stage.id] ?? stage.id === defaultOpenStage
+                    return (
+                      <div
+                        key={stage.id}
+                        className={`board-stage ${stage.status === 'completed' ? 'is-completed' : ''} ${
+                          isOpen ? 'is-open' : ''
+                        }`}
                       >
-                        <LevelBadge kind="stage" />
-                        <span className="board-stage-title">{stage.title}</span>
-                        <span className="board-stage-due">
-                          {stageCompactTime(stage.startDate, stage.dueDate)}
-                        </span>
-                      </button>
-                      {tasks.length ? (
-                        <ul className="task-list board-task-list">
-                          {tasks.map((t) => (
-                            <TaskRow
-                              key={t.id}
-                              task={t}
-                              onToggle={onToggleTask}
-                              onEdit={onEditTask}
-                              hidePath
-                              compact
-                            />
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="board-hint">这个阶段还没有事项</p>
-                      )}
-                    </div>
-                  ))}
+                        <button
+                          type="button"
+                          className="board-stage-head"
+                          onClick={() =>
+                            setOpenOverrides((prev) => ({ ...prev, [stage.id]: !isOpen }))
+                          }
+                          aria-expanded={isOpen}
+                          title={isOpen ? '折叠阶段' : '展开阶段'}
+                        >
+                          <ChevronRightIcon size={14} className="board-stage-chev" />
+                          <LevelBadge kind="stage" />
+                          <span className="board-stage-title">{stage.title}</span>
+                          <span className="board-stage-due">
+                            {stageCompactTime(stage.startDate, stage.dueDate)}
+                          </span>
+                        </button>
+                        {isOpen ? (
+                          tasks.length ? (
+                            <ul className="task-list board-task-list">
+                              {tasks.map((t) => (
+                                <TaskRow
+                                  key={t.id}
+                                  task={t}
+                                  onToggle={onToggleTask}
+                                  onEdit={onEditTask}
+                                  hidePath
+                                  compact
+                                />
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="board-hint">这个阶段还没有事项</p>
+                          )
+                        ) : null}
+                      </div>
+                    )
+                  })}
 
                   {directTasks.length > 0 ? (
                     <div className="board-stage board-stage-direct">

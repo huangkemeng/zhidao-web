@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import type { MouseEvent } from 'react'
+import type { DragEvent, MouseEvent } from 'react'
 import { useApp } from '../state/AppContext'
 import {
   datePart,
   formatDateTimeShort,
   formatMD,
   formatMDTime,
-  localDateOfISO,
   relativeDue,
   timePart,
   todayStr,
@@ -25,6 +24,10 @@ interface TaskRowProps {
   showEdit?: boolean
   toggleDisabled?: boolean
   toggleDisabledReason?: string
+  isDraggable?: boolean
+  isMoving?: boolean
+  onDragStart?: (e: DragEvent<HTMLLIElement>) => void
+  onDragEnd?: () => void
 }
 
 export function TaskRow({
@@ -36,15 +39,19 @@ export function TaskRow({
   showEdit = true,
   toggleDisabled = false,
   toggleDisabledReason,
+  isDraggable = false,
+  isMoving = false,
+  onDragStart,
+  onDragEnd,
 }: TaskRowProps) {
   const { user } = useApp()
   const [busy, setBusy] = useState(false)
 
   const loopEnded = task.isRecurring && task.status === 'ended'
-  const endedUndoable =
-    loopEnded && Boolean(task.completedAt) && localDateOfISO(task.completedAt) === todayStr()
-  const toggleLocked = loopEnded && !endedUndoable
+  const doing = task.status === 'doing'
   const done = task.completed || task.status === 'done' || task.status === 'ended'
+  // 已完成（含循环结束）的事项不可再改状态，勾选框直接置灰禁用。
+  const toggleLocked = done
   const displayDate = !task.isRecurring && task.dueDate ? task.dueDate : task.occurDate || task.dueDate
   const displayDay = datePart(displayDate)
   const dueTime = !task.isRecurring ? timePart(displayDate) : ''
@@ -77,12 +84,15 @@ export function TaskRow({
   const isMe = user && task.assigneeId === user.id
   const disabled = toggleLocked || busy || toggleDisabled
   const toggleTitle = toggleLocked
-    ? '循环已结束'
+    ? loopEnded
+      ? '循环已结束，不可修改状态'
+      : '已完成，不可修改状态'
     : toggleDisabled
       ? toggleDisabledReason || '当前不可操作'
-      : done
-        ? '点击撤销完成'
-        : '标记完成'
+      : doing
+        ? '点击标记完成'
+        : '点击标记为跟进中'
+  const toggleLabel = toggleLocked ? (loopEnded ? '循环已结束' : '已完成') : doing ? '标记完成' : '标记为跟进中'
 
   const handleToggle = async (e: MouseEvent) => {
     e.stopPropagation()
@@ -105,18 +115,25 @@ export function TaskRow({
     <li
       className={`task-row ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''} ${
         compact ? 'is-compact' : ''
-      } ${task.assigneeId && !isMe ? 'is-assigned-other' : ''}`}
+      } ${task.assigneeId && !isMe ? 'is-assigned-other' : ''} ${
+        isDraggable ? 'is-draggable' : ''
+      } ${isMoving ? 'is-moving' : ''}`}
+      draggable={isDraggable}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
     >
       <button
         type="button"
-        className={`task-check ${done ? 'is-checked' : ''} ${busy ? 'is-busy' : ''}`}
+        className={`task-check ${done ? 'is-checked' : ''} ${doing ? 'is-doing' : ''} ${
+          busy ? 'is-busy' : ''
+        }`}
         onClick={handleToggle}
         disabled={disabled}
-        aria-label={done ? '撤销完成' : '标记完成'}
+        aria-label={toggleLabel}
         aria-pressed={done}
         title={toggleTitle}
       >
-        {done ? <CheckIcon size={14} /> : null}
+        {done ? <CheckIcon size={14} /> : doing ? <span className="task-check-dot" /> : null}
       </button>
 
       <div className="task-main">
@@ -172,6 +189,7 @@ export function TaskRow({
               dateText
             )}
           </span>
+          {doing ? <span className="task-status task-status-doing">跟进中</span> : null}
           <span className="assignee-chip" title={`负责人：${assigneeName}`}>
             <span className={`avatar avatar-xs tone-${avatarTone(assigneeName)}`}>
               {assigneeName.slice(0, 1)}

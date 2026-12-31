@@ -344,7 +344,7 @@ export function TaskDrawer({
               >
                 删除
               </button>
-              {task.isRecurring && task.status === 'pending' ? (
+              {task.isRecurring && (task.status === 'pending' || task.status === 'doing') ? (
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
@@ -376,6 +376,8 @@ export function TaskDrawer({
             <div className="form-note">这个循环已结束，仅可修改名称、描述、负责人与关联对象。</div>
           ) : task.status === 'done' ? (
             <div className="form-note">这个事项已完成。</div>
+          ) : task.status === 'doing' ? (
+            <div className="form-note">这个事项正在跟进中，再点一次勾选框即可完成。</div>
           ) : null
         ) : null}
 

@@ -25,7 +25,9 @@ export function MemberModal({ goal, onClose, onChanged }: MemberModalProps) {
   const [removing, setRemoving] = useState(false)
 
   const pendingOf = (memberId: string) =>
-    goal.tasks.filter((t) => t.assigneeId === memberId && t.status === 'pending').length
+    goal.tasks.filter(
+      (t) => t.assigneeId === memberId && (t.status === 'pending' || t.status === 'doing'),
+    ).length
 
   const addMember = async (e: FormEvent) => {
     e.preventDefault()

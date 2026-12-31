@@ -1,5 +1,5 @@
-import type { Recurrence, TaskItem } from './types'
-import { formatMD, formatMDTime } from './date'
+import type { Recurrence, Stage, TaskItem } from './types'
+import { datePart, formatMD, formatMDTime, timePart } from './date'
 
 export interface QuadrantMeta {
   key: string
@@ -62,11 +62,12 @@ export function compareTaskOrder(a: TaskItem, b: TaskItem): number {
   return quadrantOrder(quadrantOfTask(a)) - quadrantOrder(quadrantOfTask(b))
 }
 
-/** 事项排序：未完成在前、已完成在后，组内按 compareTaskOrder */
+/** 事项排序：未完成（待跟进/跟进中）在前、已完成在后，组内按 compareTaskOrder */
 export function sortTasks(tasks: TaskItem[]): TaskItem[] {
+  const isOpen = (t: TaskItem) => t.status === 'pending' || t.status === 'doing'
   return [
-    ...tasks.filter((t) => t.status === 'pending').sort(compareTaskOrder),
-    ...tasks.filter((t) => t.status !== 'pending').sort(compareTaskOrder),
+    ...tasks.filter(isOpen).sort(compareTaskOrder),
+    ...tasks.filter((t) => !isOpen(t)).sort(compareTaskOrder),
   ]
 }
 
@@ -98,6 +99,53 @@ export function stageCompactTime(startDate: string, dueDate: string): string {
   if (startDate) return `起 ${formatMDTime(startDate)}`
   if (dueDate) return `止 ${formatMDTime(dueDate)}`
   return '不设时间'
+}
+
+// 阶段比较键：只有日期时，开始按当天 00:00、结束按当天 23:59 参与比较。
+function stageStartKey(stage: Stage): string {
+  if (!stage.startDate) return ''
+  return timePart(stage.startDate) ? stage.startDate : `${datePart(stage.startDate)}T00:00`
+}
+
+function stageEndKey(stage: Stage): string {
+  if (!stage.dueDate) return ''
+  return timePart(stage.dueDate) ? stage.dueDate : `${datePart(stage.dueDate)}T23:59`
+}
+
+/**
+ * 看板默认展开哪个阶段：只在进行中阶段里挑。
+ * 优先覆盖当前时间的（取最早结束的）；否则取最近的未来阶段；都在过去时取最近结束的。
+ * nowKey 形如 YYYY-MM-DDTHH:MM。
+ */
+export function defaultOpenStageId(stages: Stage[], nowKey: string): string {
+  const active = stages.filter((s) => s.status === 'active')
+  if (active.length === 0) return ''
+
+  const current: Stage[] = []
+  const future: Stage[] = []
+  const past: Stage[] = []
+  const undated: Stage[] = []
+  for (const stage of active) {
+    const start = stageStartKey(stage)
+    const end = stageEndKey(stage)
+    if (!start && !end) {
+      undated.push(stage)
+      continue
+    }
+    if ((!start || start <= nowKey) && (!end || end >= nowKey)) current.push(stage)
+    else if ((start || end) > nowKey) future.push(stage)
+    else past.push(stage)
+  }
+
+  const byStart = (a: Stage, b: Stage) =>
+    compareSortTime(stageStartKey(a) || stageEndKey(a), stageStartKey(b) || stageEndKey(b))
+  const byEnd = (a: Stage, b: Stage) =>
+    compareSortTime(stageEndKey(a) || stageStartKey(a), stageEndKey(b) || stageStartKey(b))
+
+  if (current.length > 0) return [...current].sort(byEnd)[0].id
+  if (future.length > 0) return [...future].sort(byStart)[0].id
+  if (past.length > 0) return [...past].sort(byEnd)[past.length - 1].id
+  return undated[0]?.id ?? ''
 }
 
 export function avatarTone(name: string): number {

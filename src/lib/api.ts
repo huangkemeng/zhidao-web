@@ -153,10 +153,9 @@ export const api = {
   createTask: (body: TaskPayload) => request<TaskResp>({ method: 'POST', path: '/tasks', body }),
   updateTask: (id: string, body: TaskPayload) =>
     request<TaskResp>({ method: 'PUT', path: `/tasks/${id}`, body }),
+  startTask: (id: string) => request<TaskResp>({ method: 'POST', path: `/tasks/${id}/start` }),
   completeTask: (id: string) =>
     request<TaskResp>({ method: 'POST', path: `/tasks/${id}/complete` }),
-  uncompleteTask: (id: string) =>
-    request<TaskResp>({ method: 'POST', path: `/tasks/${id}/uncomplete` }),
   endLoop: (id: string) => request<TaskResp>({ method: 'POST', path: `/tasks/${id}/end-loop` }),
   deleteTask: (id: string) => request<OkResp>({ method: 'DELETE', path: `/tasks/${id}` }),
 

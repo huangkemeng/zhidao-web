@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { formatMD } from '../lib/date'
+import { QUADRANT_MAP, quadrantOf } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { RouteInfo } from '../lib/router'
 import type { Goal, TaskItem } from '../lib/types'
@@ -64,11 +65,10 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
   }
 
   const toggleTask = async (task: TaskItem) => {
+    // 只允许 待跟进 → 跟进中 → 已完成；已完成/已结束不可再改。
+    if (task.status === 'done' || task.status === 'ended') return
     try {
-      if (task.completed) {
-        await api.uncompleteTask(task.id)
-        toast('已撤销完成')
-      } else {
+      if (task.status === 'doing') {
         const res = await api.completeTask(task.id)
         if (task.isRecurring) {
           if (res.task.status === 'ended') toast('已完成，该循环已结束')
@@ -76,7 +76,33 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
         } else {
           toast('已完成')
         }
+      } else {
+        await api.startTask(task.id)
+        toast('已标记为跟进中')
       }
+      await refreshAll()
+    } catch (err) {
+      notifyError(err)
+    }
+  }
+
+  // 四象限拖拽：只改重要/紧急，其余字段原样回传，避免影响排期与关联。
+  const moveTask = async (task: TaskItem, important: boolean, urgent: boolean) => {
+    try {
+      await api.updateTask(task.id, {
+        goalId: task.goalId,
+        stageId: task.stageId,
+        title: task.title,
+        description: task.description,
+        assigneeId: task.assigneeId,
+        startDate: task.startDate,
+        dueDate: task.dueDate,
+        isRecurring: task.isRecurring,
+        important,
+        urgent,
+        recurrence: task.isRecurring ? task.recurrence : null,
+      })
+      toast(`已移到「${QUADRANT_MAP[quadrantOf(important, urgent)].label}」`)
       await refreshAll()
     } catch (err) {
       notifyError(err)
@@ -174,6 +200,7 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
           onCreateTask={(quadrant) => setTaskModal({ mode: 'create', quadrant })}
           onEditTask={(task) => setTaskModal({ mode: 'edit', task })}
           onToggleTask={toggleTask}
+          onMoveTask={moveTask}
         />
       ) : (
         <BoardView

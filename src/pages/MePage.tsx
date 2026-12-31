@@ -18,7 +18,9 @@ export function MePage() {
   if (!user) return null
 
   const allTasks = goals.flatMap((g) => g.tasks || [])
-  const myPending = allTasks.filter((t) => t.assigneeId === user.id && t.status === 'pending').length
+  const myPending = allTasks.filter(
+    (t) => t.assigneeId === user.id && (t.status === 'pending' || t.status === 'doing'),
+  ).length
   const myShared = goals.filter((g) => g.creatorId === user.id && g.shared).length
   const trimmed = nickname.trim()
   const changed = trimmed !== user.nickname
