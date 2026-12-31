@@ -1350,7 +1350,7 @@ ul {
   flex: 1 1 auto;
   min-width: 0;
   margin-left: 228px;
-  padding: 28px 32px 48px;
+  padding: 24px 16px 48px;
 }
 
 .fab {
@@ -1362,7 +1362,7 @@ ul {
 }
 
 .page {
-  max-width: 1180px;
+  max-width: 1440px;
   margin: 0 auto;
   animation: pageIn 0.22s ease;
 }
@@ -1752,7 +1752,7 @@ ul {
   }
   .app-main {
     margin-left: 196px;
-    padding: 22px 20px 44px;
+    padding: 22px 14px 44px;
   }
 }
 
