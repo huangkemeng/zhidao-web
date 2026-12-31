@@ -738,6 +738,15 @@
   color: var(--ink-2);
 }
 
+/* 逾期只额外加一条左边框提示，不改变阶段原有的配色 */
+.stage-block.is-overdue {
+  border-left-color: var(--red);
+}
+
+.stage-block.is-overdue-warn {
+  border-left-color: var(--amber);
+}
+
 .stage-affil {
   display: inline-block;
   margin-top: 2px;
@@ -1316,6 +1325,12 @@
 .cal-chip.is-overdue {
   background: var(--red-soft);
   color: #a02d15;
+  font-weight: 600;
+}
+
+.cal-chip.is-overdue-warn {
+  background: var(--amber-soft);
+  color: #845708;
   font-weight: 600;
 }
 

@@ -12,14 +12,23 @@ import {
   toDateStr,
   weekdayName,
 } from '../lib/date'
-import { goalAccent, groupCalendarDay, sortTasks } from '../lib/format'
+import {
+  goalAccent,
+  goalDisplayStatus,
+  goalOverdueState,
+  groupCalendarDay,
+  sortTasks,
+  stageDisplayStatus,
+  stageOverdueState,
+  taskOverdueState,
+} from '../lib/format'
 import { navigate } from '../lib/router'
 import type { TaskItem } from '../lib/types'
 import { useApp } from '../state/AppContext'
 import { GoalModal } from '../components/GoalForms'
 import { TaskDrawer } from '../components/TaskDrawer'
 import { TaskRow } from '../components/TaskRow'
-import { EmptyState, LevelBadge } from '../components/ui'
+import { EmptyState, LevelBadge, OverdueTag, StatusDot } from '../components/ui'
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -189,7 +198,7 @@ export function CalendarPage() {
         }
       } else {
         await api.startTask(task.id)
-        toast('已标记为跟进中')
+        toast('已标记为进行中')
       }
       await refreshAll()
     } catch (err) {
@@ -318,7 +327,10 @@ export function CalendarPage() {
               const dayItems = showData ? byDate[cell.date] || [] : []
               const visible = dayItems.slice(0, 2)
               const more = dayItems.length - visible.length
-              const hasOverdue = dayItems.some((it) => !it.completed && it.overdue)
+              const hasOverdue = dayItems.some((it) => {
+                const state = taskOverdueState(it)
+                return state === 'overdue' || state === 'severe'
+              })
               return (
                 <button
                   key={cell.date}
@@ -337,13 +349,15 @@ export function CalendarPage() {
                     {visible.map((it) => {
                       const done = it.completed || it.status === 'done' || it.status === 'ended'
                       const future = Boolean(it.occurDate) && it.occurDate > today && !done
-                      const overdue = !done && it.overdue
+                      const state = future ? null : taskOverdueState(it)
+                      const overdue = state === 'severe'
+                      const overdueWarn = state === 'overdue'
                       return (
                         <span
                           key={it.key || `${it.id}-${it.occurDate}`}
                           className={`cal-chip ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''} ${
-                            future ? 'is-future' : ''
-                          }`}
+                            overdueWarn ? 'is-overdue-warn' : ''
+                          } ${future ? 'is-future' : ''}`}
                           style={{ borderLeftColor: it.goalId ? goalAccent(it.goalId) : '#A8A29E' }}
                           title={`${it.goalTitle || '独立事项'}${it.stageTitle ? ` / ${it.stageTitle}` : ''} · ${it.title}${
                             it.isRecurring ? '（循环）' : ''
@@ -389,6 +403,9 @@ export function CalendarPage() {
                 const total =
                   group.directTasks.length +
                   group.stages.reduce((sum, sg) => sum + sg.tasks.length, 0)
+                const goal = goals.find((g) => g.id === group.id)
+                const goalStatus = goal ? goalDisplayStatus(goal) : 'pending'
+                const goalOverdue = goal ? goalOverdueState(goal) : 'normal'
                 return (
                   <section
                     key={group.id}
@@ -405,31 +422,41 @@ export function CalendarPage() {
                         <LevelBadge kind="goal" />
                         <span>{group.title}</span>
                       </button>
+                      <StatusDot status={goalStatus} />
+                      <OverdueTag state={goalOverdue} />
                       <span className="count-pill">{total}</span>
                     </header>
 
-                    {group.stages.map((sg) => (
-                      <div key={sg.id} className="cal-stage-group">
-                        <header className="cal-stage-head">
-                          <LevelBadge kind="stage" />
-                          <span className="cal-stage-title" title={sg.title}>
-                            {sg.title}
-                          </span>
-                          <span className="count-pill">{sg.tasks.length}</span>
-                        </header>
-                        <ul className="task-list cal-sub-list">
-                          {sg.tasks.map((it) => (
-                            <DayTaskRow
-                              key={it.key || `${it.id}-${it.occurDate}`}
-                              task={it}
-                              today={today}
-                              onToggle={toggleTask}
-                              onEdit={(task) => setTaskModal({ mode: 'edit', task })}
-                            />
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
+                    {group.stages.map((sg) => {
+                      const stageStatus = goal ? stageDisplayStatus(sg.id, goal.tasks) : 'pending'
+                      const stageOverdue = goal
+                        ? stageOverdueState(sg, goal.tasks)
+                        : 'normal'
+                      return (
+                        <div key={sg.id} className="cal-stage-group">
+                          <header className="cal-stage-head">
+                            <LevelBadge kind="stage" />
+                            <span className="cal-stage-title" title={sg.title}>
+                              {sg.title}
+                            </span>
+                            <StatusDot status={stageStatus} />
+                            <OverdueTag state={stageOverdue} />
+                            <span className="count-pill">{sg.tasks.length}</span>
+                          </header>
+                          <ul className="task-list cal-sub-list">
+                            {sg.tasks.map((it) => (
+                              <DayTaskRow
+                                key={it.key || `${it.id}-${it.occurDate}`}
+                                task={it}
+                                today={today}
+                                onToggle={toggleTask}
+                                onEdit={(task) => setTaskModal({ mode: 'edit', task })}
+                              />
+                            ))}
+                          </ul>
+                        </div>
+                      )
+                    })}
 
                     {group.directTasks.length > 0 ? (
                       <div className="cal-stage-group">

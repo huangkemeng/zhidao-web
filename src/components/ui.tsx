@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
+import { DISPLAY_STATUS_LABEL, OVERDUE_STATE_LABEL } from '../lib/format'
+import type { DisplayStatus, OverdueState } from '../lib/format'
 import { useApp } from '../state/AppContext'
 import { CheckSquareIcon, CloseIcon, DiamondIcon, FlagIcon } from './icons'
 
@@ -24,6 +26,33 @@ export function LevelBadge({ kind }: { kind: 'goal' | 'stage' | 'task' }) {
     <span className="level-badge level-task">
       <CheckSquareIcon size={12} />
       事项
+    </span>
+  )
+}
+
+/**
+ * 目标 / 阶段 / 事项通用的状态标识：一个不抢眼的小圆点 + 状态文字，
+ * 靠状态色区分待跟进、进行中、已完成。
+ */
+export function StatusDot({ status }: { status: DisplayStatus }) {
+  return (
+    <span className={`status-dot status-dot-${status}`} title={DISPLAY_STATUS_LABEL[status]}>
+      <i className="status-dot-mark" aria-hidden="true" />
+      <span>{DISPLAY_STATUS_LABEL[status]}</span>
+    </span>
+  )
+}
+
+/**
+ * 时间维度标识，与完成状态分开显示：正常（绿）、逾期（黄）、严重逾期（红）。
+ * state 为 null 表示没有设置时间，不存在逾期状态，此时不展示。
+ */
+export function OverdueTag({ state }: { state: OverdueState | null }) {
+  if (!state) return null
+  return (
+    <span className={`overdue-tag overdue-tag-${state}`} title={`时间状态：${OVERDUE_STATE_LABEL[state]}`}>
+      <i className="overdue-tag-mark" aria-hidden="true" />
+      <span>{OVERDUE_STATE_LABEL[state]}</span>
     </span>
   )
 }

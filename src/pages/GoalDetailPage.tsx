@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
-import { datePart, formatYMD, formatYMDTime, todayStr } from '../lib/date'
-import { avatarTone, sortStages, sortTasks } from '../lib/format'
+import { formatYMD, formatYMDTime, todayStr } from '../lib/date'
+import {
+  avatarTone,
+  goalDisplayStatus,
+  goalOverdueState,
+  sortStages,
+  sortTasks,
+  stageDisplayStatus,
+  stageOverdueState,
+} from '../lib/format'
 import { navigate } from '../lib/router'
 import type { RouteInfo } from '../lib/router'
 import type { Goal, Stage, TaskItem } from '../lib/types'
@@ -10,7 +18,7 @@ import { GoalModal, StageDrawer } from '../components/GoalForms'
 import { TaskDrawer } from '../components/TaskDrawer'
 import { TaskRow } from '../components/TaskRow'
 import { MemberModal } from '../components/MemberModal'
-import { ConfirmDialog, EmptyState, LevelBadge, Spinner } from '../components/ui'
+import { ConfirmDialog, EmptyState, LevelBadge, OverdueTag, Spinner, StatusDot } from '../components/ui'
 import {
   CheckSquareIcon,
   ChevronLeftIcon,
@@ -95,7 +103,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
         }
       } else {
         await api.startTask(task.id)
-        toast('已标记为跟进中')
+        toast('已标记为进行中')
       }
       await refreshAll()
     } catch (err) {
@@ -172,7 +180,8 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
   }
 
   const isCreator = Boolean(user && user.id === goal.creatorId)
-  const completed = goal.status === 'completed'
+  const goalStatus = goalDisplayStatus(goal)
+  const completed = goalStatus === 'done'
   const pct =
     goal.progress.total > 0
       ? Math.min(100, Math.round((goal.progress.done / goal.progress.total) * 100))
@@ -183,7 +192,8 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
   const doingCount = goal.tasks.filter((t) => t.status === 'doing').length
   const doneCount = goal.tasks.filter((t) => t.status === 'done').length
   const endedCount = goal.tasks.filter((t) => t.status === 'ended').length
-  const goalOverdue = goal.status === 'active' && goal.dueDate && goal.dueDate < todayStr()
+  const goalOverdueStateValue = goalOverdueState(goal)
+  const goalOverdue = goalOverdueStateValue === 'severe'
   const stageDoneCount = goal.stages.filter((s) => s.status === 'completed').length
   const directDoneCount = directTasks.filter(
     (t) => t.status === 'done' || t.status === 'ended',
@@ -204,9 +214,8 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
         <div className="goal-hero-main">
           <div className="goal-hero-top">
             <LevelBadge kind="goal" />
-            <span className={`status-tag ${completed ? 'status-done' : 'status-active'}`}>
-              {completed ? '已完成' : '进行中'}
-            </span>
+            <StatusDot status={goalStatus} />
+            <OverdueTag state={goalOverdueStateValue} />
             {goal.shared ? <span className="status-tag status-shared">共享中</span> : null}
           </div>
           <h1 className="goal-hero-title">{goal.title}</h1>
@@ -218,7 +227,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
           <div className="goal-hero-meta">
             <span className={`due-chip ${goalOverdue ? 'is-overdue' : ''}`}>
               {goal.dueDate
-                ? `${goalOverdue ? '已逾期 · ' : ''}达成时间：${formatYMD(goal.dueDate)}`
+                ? `${goalOverdue ? '已严重逾期 · ' : ''}达成时间：${formatYMD(goal.dueDate)}`
                 : '不设达成时间'}
             </span>
             <span className="meta-chip">{goal.stages.length} 个阶段</span>
@@ -320,29 +329,46 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
               <div className="stage-list">
                 {orderedStages.map((stage) => {
                   const stageTasks = sortTasks(goal.tasks.filter((t) => t.stageId === stage.id))
-                  const stageDone = stage.status === 'completed'
-                  const stageOverdue =
-                    stage.status === 'active' && stage.dueDate && datePart(stage.dueDate) < todayStr()
+                  const stageStatus = stageDisplayStatus(stage.id, goal.tasks)
+                  const stageDone = stageStatus === 'done'
+                  const stageOverdue = stageOverdueState(stage, goal.tasks)
                   return (
                     <article
                       key={stage.id}
-                      className={`stage-block ${stageDone ? 'is-completed' : ''}`}
+                      className={`stage-block ${stageDone ? 'is-completed' : ''} ${
+                        stageOverdue === 'severe' ? 'is-overdue' : ''
+                      } ${stageOverdue === 'overdue' ? 'is-overdue-warn' : ''}`}
                     >
                       <header className="stage-block-head">
                         <div className="stage-block-title">
                           <div className="stage-title-line">
                             <LevelBadge kind="stage" />
                             <h3>{stage.title}</h3>
-                            {stageDone ? <span className="status-tag status-done">已完成</span> : null}
+                            <StatusDot status={stageStatus} />
+                            <OverdueTag state={stageOverdue} />
                           </div>
                           <span className="stage-affil">目标：{goal.title}</span>
                           {stage.description ? (
                             <p className="stage-desc">{stage.description}</p>
                           ) : null}
                           <div className="stage-meta">
-                            <span className={`due-chip ${stageOverdue ? 'is-overdue' : ''}`}>
+                            <span
+                              className={`due-chip ${
+                                stageOverdue === 'severe'
+                                  ? 'is-overdue'
+                                  : stageOverdue === 'overdue'
+                                    ? 'is-overdue-warn'
+                                    : ''
+                              }`}
+                            >
                               {stage.startDate || stage.dueDate
-                                ? `${stageOverdue ? '已逾期 · ' : ''}${
+                                ? `${
+                                    stageOverdue === 'severe'
+                                      ? '已严重逾期 · '
+                                      : stageOverdue === 'overdue'
+                                        ? '已逾期 · '
+                                        : ''
+                                  }${
                                     stage.startDate ? `开始：${formatYMDTime(stage.startDate)}` : ''
                                   }${
                                     stage.startDate && stage.dueDate ? ' · ' : ''
@@ -495,7 +521,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                 <strong>{pendingCount}</strong>
               </div>
               <div>
-                <span>跟进中</span>
+                <span>进行中</span>
                 <strong>{doingCount}</strong>
               </div>
               <div>
@@ -508,7 +534,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
               </div>
             </div>
             <p className="side-hint">
-              点一下勾选框先标记为跟进中，再点一次才完成；循环事项完成一期后自动推进。
+              点一下勾选框先标记为进行中，再点一次才完成；循环事项完成一期后自动推进。
             </p>
           </section>
         </aside>

@@ -78,7 +78,7 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
         }
       } else {
         await api.startTask(task.id)
-        toast('已标记为跟进中')
+        toast('已标记为进行中')
       }
       await refreshAll()
     } catch (err) {

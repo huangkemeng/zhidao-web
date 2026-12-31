@@ -6,15 +6,20 @@ import {
   QUADRANT_MAP,
   avatarTone,
   defaultOpenStageId,
+  goalDisplayStatus,
+  goalOverdueState,
   quadrantOfTask,
   sortGoals,
   sortStages,
   sortTasks,
   stageCompactTime,
+  stageDisplayStatus,
+  stageOverdueState,
 } from '../lib/format'
+import type { OverdueState } from '../lib/format'
 import type { Goal, TaskItem } from '../lib/types'
 import { useApp } from '../state/AppContext'
-import { LevelBadge } from './ui'
+import { LevelBadge, OverdueTag, StatusDot } from './ui'
 import { ChevronRightIcon, PlusIcon } from './icons'
 import { TaskRow } from './TaskRow'
 
@@ -32,12 +37,12 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
   )
 }
 
-function DueChip({ dueDate, status }: { dueDate: string; status: string }) {
+function DueChip({ dueDate, overdueState }: { dueDate: string; overdueState: OverdueState | null }) {
   if (!dueDate) return <span className="due-chip due-chip-none">不设达成时间</span>
-  const overdue = status === 'active' && dueDate < todayStr()
+  const overdue = overdueState === 'severe'
   return (
     <span className={`due-chip ${overdue ? 'is-overdue' : ''}`}>
-      {overdue ? '已逾期 · ' : ''}
+      {overdue ? '已严重逾期 · ' : ''}
       达成时间 {formatMD(dueDate)}
     </span>
   )
@@ -68,9 +73,11 @@ function openOnKey(e: KeyboardEvent, fn: () => void) {
 }
 
 export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
+  const status = goalDisplayStatus(goal)
+  const overdueState = goalOverdueState(goal)
   return (
     <article
-      className={`goal-card ${goal.status === 'completed' ? 'is-completed' : ''}`}
+      className={`goal-card ${status === 'done' ? 'is-completed' : ''}`}
       role="button"
       tabIndex={0}
       onClick={onOpen}
@@ -79,14 +86,15 @@ export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
     >
       <div className="goal-card-top">
         <LevelBadge kind="goal" />
-        {goal.status === 'completed' ? <span className="status-tag status-done">已完成</span> : null}
+        <StatusDot status={status} />
+        <OverdueTag state={overdueState} />
         <span className="goal-card-spacer" />
         <MembersStack goal={goal} />
       </div>
       <h3 className="goal-card-title">{goal.title}</h3>
       {goal.description ? <p className="goal-card-desc">{goal.description}</p> : null}
       <div className="goal-card-meta">
-        <DueChip dueDate={goal.dueDate} status={goal.status} />
+        <DueChip dueDate={goal.dueDate} overdueState={overdueState} />
         <span className="meta-chip">{goal.stages.length} 个阶段</span>
         <span className="meta-chip">{goal.taskCount} 个事项</span>
       </div>
@@ -174,7 +182,7 @@ export function QuadrantView({
               [
                 ['all', '全部'],
                 ['pending', '待跟进'],
-                ['doing', '跟进中'],
+                ['doing', '进行中'],
                 ['done', '已完成'],
               ] as const
             ).map(([key, label]) => (
@@ -355,15 +363,22 @@ export function BoardView({
               nowKey,
             )
             const isEmpty = directTasks.length === 0 && stageGroups.length === 0
+            const goalStatus = goalDisplayStatus(goal)
+            const goalOverdue = goalOverdueState(goal)
             return (
-              <section key={goal.id} className={`board-col ${goal.status === 'completed' ? 'is-completed' : ''}`}>
+              <section
+                key={goal.id}
+                className={`board-col ${goalStatus === 'done' ? 'is-completed' : ''}`}
+              >
                 <header className="board-col-head">
                   <button type="button" className="board-col-title" onClick={() => onOpenGoal(goal.id)}>
                     <LevelBadge kind="goal" />
                     <span>{goal.title}</span>
                   </button>
                   <div className="board-col-meta">
-                    <DueChip dueDate={goal.dueDate} status={goal.status} />
+                    <StatusDot status={goalStatus} />
+                    <OverdueTag state={goalOverdue} />
+                    <DueChip dueDate={goal.dueDate} overdueState={goalOverdue} />
                     <ProgressBar done={goal.progress.done} total={goal.progress.total} />
                   </div>
                 </header>
@@ -371,12 +386,14 @@ export function BoardView({
                 <div className="board-col-body">
                   {stageGroups.map(({ stage, tasks }) => {
                     const isOpen = openOverrides[stage.id] ?? stage.id === defaultOpenStage
+                    const stageStatus = stageDisplayStatus(stage.id, goal.tasks)
+                    const stageOverdue = stageOverdueState(stage, goal.tasks)
                     return (
                       <div
                         key={stage.id}
-                        className={`board-stage ${stage.status === 'completed' ? 'is-completed' : ''} ${
-                          isOpen ? 'is-open' : ''
-                        }`}
+                        className={`board-stage ${
+                          stageStatus === 'done' ? 'is-completed' : ''
+                        } ${isOpen ? 'is-open' : ''}`}
                       >
                         <button
                           type="button"
@@ -390,6 +407,8 @@ export function BoardView({
                           <ChevronRightIcon size={14} className="board-stage-chev" />
                           <LevelBadge kind="stage" />
                           <span className="board-stage-title">{stage.title}</span>
+                          <StatusDot status={stageStatus} />
+                          <OverdueTag state={stageOverdue} />
                           <span className="board-stage-due">
                             {stageCompactTime(stage.startDate, stage.dueDate)}
                           </span>

@@ -1,5 +1,5 @@
 import type { Goal, Recurrence, Stage, TaskItem } from './types'
-import { datePart, formatMD, formatMDTime, timePart } from './date'
+import { datePart, formatMD, formatMDTime, nowTime, timePart, todayStr } from './date'
 
 export interface QuadrantMeta {
   key: string
@@ -98,13 +98,114 @@ export function sortStages(stages: Stage[]): Stage[] {
   ]
 }
 
-/** 事项排序：未完成（待跟进/跟进中）在前、已完成在后，组内按通用排序 */
+/** 事项排序：未完成（待跟进/进行中）在前、已完成在后，组内按通用排序 */
 export function sortTasks(tasks: TaskItem[]): TaskItem[] {
   const isOpen = (t: TaskItem) => t.status === 'pending' || t.status === 'doing'
   return [
     ...tasks.filter(isOpen).sort(compareCommonOrder),
     ...tasks.filter((t) => !isOpen(t)).sort(compareCommonOrder),
   ]
+}
+
+/** 目标 / 阶段 / 事项统一的展示状态 */
+export type DisplayStatus = 'pending' | 'doing' | 'done'
+
+export const DISPLAY_STATUS_LABEL: Record<DisplayStatus, string> = {
+  pending: '待跟进',
+  doing: '进行中',
+  done: '已完成',
+}
+
+/** 事项状态：循环结束视为已完成 */
+export function taskDisplayStatus(task: TaskItem): DisplayStatus {
+  if (task.completed || task.status === 'done' || task.status === 'ended') return 'done'
+  if (task.status === 'doing') return 'doing'
+  return 'pending'
+}
+
+// 子项状态汇总：全部完成 → 已完成；有一项进行中或已完成 → 进行中；其余待跟进。
+function rollupDisplayStatus(statuses: DisplayStatus[]): DisplayStatus {
+  if (statuses.length === 0) return 'pending'
+  if (statuses.every((s) => s === 'done')) return 'done'
+  if (statuses.some((s) => s === 'doing' || s === 'done')) return 'doing'
+  return 'pending'
+}
+
+/** 阶段状态：由该阶段下全部事项推导 */
+export function stageDisplayStatus(stageId: string, tasks: TaskItem[]): DisplayStatus {
+  return rollupDisplayStatus(
+    tasks.filter((t) => t.stageId === stageId).map(taskDisplayStatus),
+  )
+}
+
+/** 目标状态：由全部阶段与直接关联目标的事项推导 */
+export function goalDisplayStatus(goal: Goal): DisplayStatus {
+  const stageIds = new Set(goal.stages.map((s) => s.id))
+  const stageStatuses = goal.stages.map((stage) => stageDisplayStatus(stage.id, goal.tasks))
+  const directStatuses = goal.tasks
+    .filter((t) => !t.stageId || !stageIds.has(t.stageId))
+    .map(taskDisplayStatus)
+  return rollupDisplayStatus([...stageStatuses, ...directStatuses])
+}
+
+/** 逾期程度：normal 正常、overdue 逾期、severe 严重逾期；与完成状态是两个独立维度 */
+export type OverdueState = 'normal' | 'overdue' | 'severe'
+
+export const OVERDUE_STATE_LABEL: Record<OverdueState, string> = {
+  normal: '正常',
+  overdue: '逾期',
+  severe: '严重逾期',
+}
+
+// 当前时刻（YYYY-MM-DDTHH:MM），与业务时间串可直接字符串比较
+function nowKeyOf(): string {
+  return `${todayStr()}T${nowTime()}`
+}
+
+// 业务时间是否已被超过：只有日期时按「过了这一天」算，带时分时按具体时刻比较。
+function passedTime(value: string, nowKey: string): boolean {
+  if (!value) return false
+  if (!timePart(value)) return datePart(value) < todayStr()
+  return value < nowKey
+}
+
+/**
+ * 事项逾期：过了结束时间仍未完成算严重逾期，过了开始时间仍在待跟进算逾期。
+ * 没有设置开始时间和结束时间时不存在逾期状态，返回 null。
+ */
+export function taskOverdueState(
+  task: TaskItem,
+  nowKey: string = nowKeyOf(),
+): OverdueState | null {
+  if (!task.startDate && !task.dueDate) return null
+  if (taskDisplayStatus(task) === 'done') return 'normal'
+  if (passedTime(task.dueDate, nowKey)) return 'severe'
+  if (task.status === 'pending' && passedTime(task.startDate, nowKey)) return 'overdue'
+  return 'normal'
+}
+
+/** 阶段逾期：规则与事项一致，状态取阶段下事项汇总出来的结果 */
+export function stageOverdueState(
+  stage: { id: string; startDate: string; dueDate: string },
+  tasks: TaskItem[],
+  nowKey: string = nowKeyOf(),
+): OverdueState | null {
+  if (!stage.startDate && !stage.dueDate) return null
+  const status = stageDisplayStatus(stage.id, tasks)
+  if (status === 'done') return 'normal'
+  if (passedTime(stage.dueDate, nowKey)) return 'severe'
+  if (status === 'pending' && passedTime(stage.startDate, nowKey)) return 'overdue'
+  return 'normal'
+}
+
+/**
+ * 目标逾期：目标没有开始时间，所以只有「过了达成时间仍未达成」这一种严重逾期。
+ * 没有设置达成时间时不存在逾期状态，返回 null。
+ */
+export function goalOverdueState(goal: Goal, nowKey: string = nowKeyOf()): OverdueState | null {
+  if (!goal.dueDate) return null
+  if (goalDisplayStatus(goal) === 'done') return 'normal'
+  return passedTime(goal.dueDate, nowKey) ? 'severe' : 'normal'
 }
 
 export interface CalendarStageGroup {

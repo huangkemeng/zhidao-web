@@ -10,9 +10,17 @@ import {
   timePart,
   todayStr,
 } from '../lib/date'
-import { QUADRANT_MAP, avatarTone, describeRecurrence, quadrantOfTask } from '../lib/format'
+import {
+  QUADRANT_MAP,
+  avatarTone,
+  describeRecurrence,
+  quadrantOfTask,
+  taskDisplayStatus,
+  taskOverdueState,
+} from '../lib/format'
 import { navigate } from '../lib/router'
 import type { TaskItem } from '../lib/types'
+import { OverdueTag, StatusDot } from './ui'
 import { CheckIcon, EditIcon, RepeatIcon } from './icons'
 
 interface TaskRowProps {
@@ -52,15 +60,20 @@ export function TaskRow({
   const loopEnded = task.isRecurring && task.status === 'ended'
   const doing = task.status === 'doing'
   const done = task.completed || task.status === 'done' || task.status === 'ended'
+  const taskStatus = taskDisplayStatus(task)
   // 已完成（含循环结束）的事项不可再改状态，勾选框直接置灰禁用。
   const toggleLocked = done
   const displayDate = !task.isRecurring && task.dueDate ? task.dueDate : task.occurDate || task.dueDate
   const displayDay = datePart(displayDate)
   const dueTime = !task.isRecurring ? timePart(displayDate) : ''
   const isToday = displayDay === todayStr()
-  const overdue = !done && task.overdue
   const isFutureOccurrence =
     !done && task.isRecurring && Boolean(task.occurDate) && displayDay > todayStr()
+  // 逾期只看时间维度：过了结束时间未完成是严重逾期，过了开始时间仍在待跟进是逾期。
+  // 循环事项尚未到来的期次、以及没有设置时间的事项都不参与逾期判断。
+  const overdueState = isFutureOccurrence ? null : taskOverdueState(task)
+  const overdue = overdueState === 'severe'
+  const overdueWarn = overdueState === 'overdue'
   const showRange =
     !done && !isFutureOccurrence && !task.isRecurring && Boolean(task.startDate) && task.startDate !== displayDay
 
@@ -93,8 +106,8 @@ export function TaskRow({
       ? toggleDisabledReason || '当前不可操作'
       : doing
         ? '点击标记完成'
-        : '点击标记为跟进中'
-  const toggleLabel = toggleLocked ? (loopEnded ? '循环已结束' : '已完成') : doing ? '标记完成' : '标记为跟进中'
+        : '点击标记为进行中'
+  const toggleLabel = toggleLocked ? (loopEnded ? '循环已结束' : '已完成') : doing ? '标记完成' : '标记为进行中'
 
   const handleToggle = async (e: MouseEvent) => {
     e.stopPropagation()
@@ -156,8 +169,8 @@ export function TaskRow({
   return (
     <li
       className={`task-row ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''} ${
-        compact ? 'is-compact' : ''
-      } ${task.assigneeId && !isMe ? 'is-assigned-other' : ''} ${
+        overdueWarn ? 'is-overdue-warn' : ''
+      } ${compact ? 'is-compact' : ''} ${task.assigneeId && !isMe ? 'is-assigned-other' : ''} ${
         isDraggable ? 'is-draggable' : ''
       } ${isMoving ? 'is-moving' : ''}`}
       draggable={isDraggable}
@@ -187,6 +200,7 @@ export function TaskRow({
           >
             {task.title}
           </span>
+          <StatusDot status={taskStatus} />
           {task.isRecurring ? (
             <span className={`recur-chip ${loopEnded ? 'is-ended' : ''}`}>
               <RepeatIcon size={12} />
@@ -204,7 +218,7 @@ export function TaskRow({
         </div>
         <div className="task-meta">
           {renderPath()}
-          <span className={`task-due ${overdue ? 'is-red' : ''}`}>
+          <span className={`task-due ${overdue ? 'is-red' : overdueWarn ? 'is-amber' : ''}`}>
             {overdue ? (
               <>
                 <span className="overdue-dot" />
@@ -218,7 +232,7 @@ export function TaskRow({
               dateText
             )}
           </span>
-          {doing ? <span className="task-status task-status-doing">跟进中</span> : null}
+          <OverdueTag state={overdueState} />
           <span className="assignee-chip" title={`负责人：${assigneeName}`}>
             <span className={`avatar avatar-xs tone-${avatarTone(assigneeName)}`}>
               {assigneeName.slice(0, 1)}

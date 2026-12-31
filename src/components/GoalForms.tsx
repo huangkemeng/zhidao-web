@@ -261,7 +261,7 @@ export function StageDrawer({ mode, goal, stage, onClose, onSaved }: StageDrawer
         </label>
         <div className="field">
           <span className="field-label">阶段时间（可选）</span>
-          <div className="field-grid">
+          <div className="field-stack">
             <label className="field">
               <span className="field-label field-label-sub">开始时间</span>
               <div className="date-time-row">

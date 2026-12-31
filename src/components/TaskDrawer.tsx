@@ -377,7 +377,7 @@ export function TaskDrawer({
           ) : task.status === 'done' ? (
             <div className="form-note">这个事项已完成。</div>
           ) : task.status === 'doing' ? (
-            <div className="form-note">这个事项正在跟进中，再点一次勾选框即可完成。</div>
+            <div className="form-note">这个事项正在进行中，再点一次勾选框即可完成。</div>
           ) : null
         ) : null}
 
@@ -496,7 +496,7 @@ export function TaskDrawer({
           {errors.assignee ? <span className="field-error">{errors.assignee}</span> : null}
         </label>
 
-        <div className="field-grid">
+        <div className="field-stack">
           <label className="field">
             <span className="field-label">开始时间（可选）</span>
             <div className="date-time-row">

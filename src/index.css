@@ -259,27 +259,24 @@ ul {
 }
 
 .date-time-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 104px;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .date-time-row .input {
+  flex: 1 1 150px;
+  width: auto;
   min-width: 0;
   padding-left: 9px;
   padding-right: 9px;
 }
 
 .date-time-row input[type='time'] {
+  flex: 0 1 108px;
   padding-left: 7px;
   padding-right: 7px;
-}
-
-/* 日期框在窄容器里会自带一个较宽的最小宽度，窄屏下改为上下排列，避免整行横向溢出 */
-@media (max-width: 420px) {
-  .date-time-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .input {
@@ -367,8 +364,19 @@ ul {
 
 .field-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
+}
+
+.field-grid > * {
+  min-width: 0;
+}
+
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
 
 .input-with-btn {
@@ -491,18 +499,6 @@ ul {
   border: 1.5px solid transparent;
 }
 
-.status-active {
-  background: var(--green-soft);
-  color: #196345;
-  border-color: #8fcfb2;
-}
-
-.status-done {
-  background: var(--slate-soft);
-  color: #475569;
-  border-color: #b9c3cf;
-}
-
 .status-shared {
   background: var(--amber-soft);
   color: #845708;
@@ -513,6 +509,99 @@ ul {
   background: var(--purple-soft);
   color: #4c3fd0;
   border-color: #b9b0fa;
+}
+
+/* ---------- 通用状态标识（目标 / 阶段 / 事项） ---------- */
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+
+.status-dot-mark {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  flex: 0 0 auto;
+}
+
+.status-dot-pending .status-dot-mark {
+  background: transparent;
+  border: 1.5px solid var(--ink-3);
+}
+
+.status-dot-pending {
+  color: var(--ink-3);
+}
+
+.status-dot-doing {
+  color: var(--ink-2);
+}
+
+.status-dot-doing .status-dot-mark {
+  background: var(--amber);
+  border: 1.5px solid var(--ink-2);
+}
+
+.status-dot-done {
+  color: var(--green);
+}
+
+.status-dot-done .status-dot-mark {
+  background: var(--green);
+}
+
+/* ---------- 时间维度标识：正常 / 逾期 / 严重逾期 ---------- */
+.overdue-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.overdue-tag-mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.overdue-tag-normal {
+  color: #196345;
+  background: var(--green-soft);
+  border-color: #8fcfb2;
+}
+
+.overdue-tag-overdue {
+  color: #845708;
+  background: var(--amber-soft);
+  border-color: #e3c06b;
+}
+
+.overdue-tag-severe {
+  color: #b8371e;
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+
+/* 紧凑上下文只留圆点，文字留给标题 */
+.task-row.is-compact .overdue-tag span {
+  display: none;
 }
 
 .meta-chip {
@@ -549,6 +638,12 @@ ul {
   border: 1px solid var(--red);
   background: var(--red-soft);
   color: #b8371e;
+}
+
+.due-chip.is-overdue-warn {
+  border: 1px solid #e3c06b;
+  background: var(--amber-soft);
+  color: #845708;
 }
 
 .count-pill {
@@ -1508,6 +1603,10 @@ ul {
   border-left: 3px solid var(--red);
 }
 
+.task-row.is-overdue-warn {
+  border-left: 3px solid var(--amber);
+}
+
 .task-row.is-assigned-other {
   background: #fffaf0;
 }
@@ -1576,19 +1675,6 @@ ul {
   height: 8px;
   border-radius: 50%;
   background: var(--amber);
-}
-
-.task-status {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 5px;
-  white-space: nowrap;
-}
-
-.task-status-doing {
-  background: var(--amber-soft);
-  color: #8a5a00;
 }
 
 .task-check:disabled {
@@ -1669,6 +1755,11 @@ ul {
   font-size: 10px;
 }
 
+/* 紧凑行只留状态圆点，文字留给标题 */
+.task-row.is-compact .status-dot span {
+  display: none;
+}
+
 .priority-row {
   display: flex;
   align-items: center;
@@ -1721,6 +1812,11 @@ ul {
 
 .task-due.is-red {
   color: var(--red);
+  font-weight: 700;
+}
+
+.task-due.is-amber {
+  color: #845708;
   font-weight: 700;
 }
 
