@@ -225,7 +225,7 @@ export function StageDrawer({ mode, goal, stage, onClose, onSaved }: StageDrawer
           {mode === 'create' ? '新建阶段' : '编辑阶段'}
         </span>
       }
-      subtitle={`属于：${goal.title}`}
+      subtitle={`目标：${goal.title}`}
       onClose={onClose}
       size="md"
     >

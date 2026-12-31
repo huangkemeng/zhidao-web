@@ -335,7 +335,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                             <h3>{stage.title}</h3>
                             {stageDone ? <span className="status-tag status-done">已完成</span> : null}
                           </div>
-                          <span className="stage-affil">属于：{goal.title}</span>
+                          <span className="stage-affil">目标：{goal.title}</span>
                           {stage.description ? (
                             <p className="stage-desc">{stage.description}</p>
                           ) : null}

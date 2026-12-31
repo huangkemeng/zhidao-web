@@ -1157,7 +1157,7 @@
 
 .cal-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 318px;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 500px);
   gap: 18px;
   align-items: start;
 }
@@ -1432,6 +1432,8 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
   border: none;
   background: transparent;
   padding: 0;
@@ -1443,7 +1445,10 @@
 }
 
 .cal-group-title span:last-child {
-  word-break: break-word;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cal-group-title:hover span:last-child {
@@ -1477,14 +1482,17 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .cal-stage-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 700;
   color: var(--ink-2);
-  word-break: break-word;
 }
 
 .cal-stage-head .count-pill {
@@ -1504,6 +1512,37 @@
 
 .cal-sub-list {
   gap: 5px;
+}
+
+/* 当天面板：目标/阶段/事项尽量单行显示，超出用省略号，悬浮看全文 */
+.cal-sub-list .level-task {
+  display: none;
+}
+
+.cal-sub-list .task-title-line {
+  flex-wrap: nowrap;
+  gap: 4px 6px;
+}
+
+.cal-sub-list .task-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+}
+
+.cal-sub-list .task-meta {
+  min-width: 0;
+}
+
+.cal-sub-list .task-path {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cal-day-foot {

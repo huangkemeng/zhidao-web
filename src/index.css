@@ -260,8 +260,26 @@ ul {
 
 .date-time-row {
   display: grid;
-  grid-template-columns: 1fr 112px;
+  grid-template-columns: minmax(0, 1fr) 104px;
   gap: 8px;
+}
+
+.date-time-row .input {
+  min-width: 0;
+  padding-left: 9px;
+  padding-right: 9px;
+}
+
+.date-time-row input[type='time'] {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+/* 日期框在窄容器里会自带一个较宽的最小宽度，窄屏下改为上下排列，避免整行横向溢出 */
+@media (max-width: 420px) {
+  .date-time-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .input {

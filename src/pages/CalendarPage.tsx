@@ -400,7 +400,7 @@ export function CalendarPage() {
                         type="button"
                         className="cal-group-title"
                         onClick={() => navigate(`/goals/${group.id}`)}
-                        title="查看所属目标"
+                        title={`${group.title} · 查看所属目标`}
                       >
                         <LevelBadge kind="goal" />
                         <span>{group.title}</span>
@@ -412,7 +412,9 @@ export function CalendarPage() {
                       <div key={sg.id} className="cal-stage-group">
                         <header className="cal-stage-head">
                           <LevelBadge kind="stage" />
-                          <span className="cal-stage-title">{sg.title}</span>
+                          <span className="cal-stage-title" title={sg.title}>
+                            {sg.title}
+                          </span>
                           <span className="count-pill">{sg.tasks.length}</span>
                         </header>
                         <ul className="task-list cal-sub-list">

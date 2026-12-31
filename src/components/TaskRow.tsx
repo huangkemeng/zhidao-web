@@ -20,6 +20,7 @@ interface TaskRowProps {
   onToggle: (task: TaskItem) => void | Promise<void>
   onEdit: (task: TaskItem) => void
   hidePath?: boolean
+  showPathLabels?: boolean
   compact?: boolean
   showEdit?: boolean
   toggleDisabled?: boolean
@@ -35,6 +36,7 @@ export function TaskRow({
   onToggle,
   onEdit,
   hidePath,
+  showPathLabels = false,
   compact,
   showEdit = true,
   toggleDisabled = false,
@@ -111,6 +113,46 @@ export function TaskRow({
       ? `${task.goalTitle}${task.stageTitle ? ` / ${task.stageTitle}` : ''}`
       : '独立事项'
 
+  const renderPath = () => {
+    if (hidePath) return null
+    if (!task.goalId) {
+      return <span className="task-path is-standalone">独立事项</span>
+    }
+    if (showPathLabels) {
+      return (
+        <>
+          <button
+            type="button"
+            className="task-path"
+            onClick={(e) => {
+              e.stopPropagation()
+              navigate(`/goals/${task.goalId}`)
+            }}
+            title="查看所属目标"
+          >
+            目标：{task.goalTitle}
+          </button>
+          {task.stageTitle ? (
+            <span className="task-path is-standalone">阶段：{task.stageTitle}</span>
+          ) : null}
+        </>
+      )
+    }
+    return (
+      <button
+        type="button"
+        className="task-path"
+        onClick={(e) => {
+          e.stopPropagation()
+          navigate(`/goals/${task.goalId}`)
+        }}
+        title="查看所属目标"
+      >
+        {pathText}
+      </button>
+    )
+  }
+
   return (
     <li
       className={`task-row ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''} ${
@@ -139,7 +181,10 @@ export function TaskRow({
       <div className="task-main">
         <div className="task-title-line">
           <span className="level-badge level-task level-badge-sm">事项</span>
-          <span className="task-title" title={task.description || task.title}>
+          <span
+            className="task-title"
+            title={task.description ? `${task.title}\n${task.description}` : task.title}
+          >
             {task.title}
           </span>
           {task.isRecurring ? (
@@ -158,23 +203,7 @@ export function TaskRow({
           ) : null}
         </div>
         <div className="task-meta">
-          {pathText ? (
-            task.goalId ? (
-              <button
-                type="button"
-                className="task-path"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  navigate(`/goals/${task.goalId}`)
-                }}
-                title="查看所属目标"
-              >
-                {pathText}
-              </button>
-            ) : (
-              <span className="task-path is-standalone">独立事项</span>
-            )
-          ) : null}
+          {renderPath()}
           <span className={`task-due ${overdue ? 'is-red' : ''}`}>
             {overdue ? (
               <>

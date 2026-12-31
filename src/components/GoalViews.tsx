@@ -255,6 +255,7 @@ export function QuadrantView({
                         task={task}
                         onToggle={onToggleTask}
                         onEdit={onEditTask}
+                        showPathLabels
                         isDraggable
                         isMoving={movingId === task.id}
                         onDragStart={(e) => {
