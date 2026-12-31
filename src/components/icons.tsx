@@ -1,0 +1,180 @@
+import type { ReactNode, SVGProps } from 'react'
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number }
+
+function Base({ size = 20, children, ...rest }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...rest}
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const FlagIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5 21V4" />
+    <path d="M5 4h11l-2 4 2 4H5" />
+  </Base>
+)
+
+export const DiamondIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3l9 9-9 9-9-9 9-9z" />
+  </Base>
+)
+
+export const CheckSquareIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
+    <path d="M8 12.2l2.7 2.7L16.2 9" />
+  </Base>
+)
+
+export const TodayIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+    <path d="M8 14.5h3" />
+  </Base>
+)
+
+export const GoalsIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.6" />
+  </Base>
+)
+
+export const CalendarIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+    <path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" />
+  </Base>
+)
+
+export const TeamIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3.5 20c.4-3.4 2.6-5.4 5.5-5.4s5.1 2 5.5 5.4" />
+    <circle cx="17" cy="9" r="2.4" />
+    <path d="M16.2 14.8c2.4.2 3.9 1.9 4.3 4.7" />
+  </Base>
+)
+
+export const MeIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20.5c.6-3.8 3.6-6 7.5-6s6.9 2.2 7.5 6" />
+  </Base>
+)
+
+export const PlusIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Base>
+)
+
+export const RepeatIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 11.5A7.5 7.5 0 0 1 17.8 7L20 9.2" />
+    <path d="M20 4.5v4.7h-4.7" />
+    <path d="M20 12.5A7.5 7.5 0 0 1 6.2 17L4 14.8" />
+    <path d="M4 19.5v-4.7h4.7" />
+  </Base>
+)
+
+export const ChevronLeftIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M14.5 5.5L8 12l6.5 6.5" />
+  </Base>
+)
+
+export const ChevronRightIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M9.5 5.5L16 12l-6.5 6.5" />
+  </Base>
+)
+
+export const ChevronDownIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5.5 9L12 15.5 18.5 9" />
+  </Base>
+)
+
+export const CloseIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Base>
+)
+
+export const TrashIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" />
+    <path d="M10 11v5.5M14 11v5.5" />
+  </Base>
+)
+
+export const EditIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 20h4.2L19.5 8.7a2.1 2.1 0 0 0-3-3L5.2 17" />
+    <path d="M13.8 6.2l3 3" />
+  </Base>
+)
+
+export const CheckIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5 12.5l4.2 4.2L19 7" />
+  </Base>
+)
+
+export const UserPlusIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.8 20c.5-3.4 2.8-5.3 6.2-5.3 1.3 0 2.5.3 3.5.9" />
+    <path d="M18 13.5v6M15 16.5h6" />
+  </Base>
+)
+
+export const LogoutIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10" />
+    <path d="M15 8l4 4-4 4M19 12H9" />
+  </Base>
+)
+
+export const ClockIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Base>
+)
+
+export const BoardIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+    <path d="M9 4v16M15 4v16" />
+  </Base>
+)
+
+export const LogoMark = ({ size = 34 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="18" rx="4" fill="#6C5CE7" stroke="#1C1B1A" strokeWidth="2" />
+    <rect x="16" y="14" width="14" height="14" rx="3.2" fill="#0E9F98" stroke="#1C1B1A" strokeWidth="2" />
+    <path d="M22 20.5l2.2 2.2 4-4" stroke="#FFFDF8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="31" cy="9" r="4.2" fill="#F2B233" stroke="#1C1B1A" strokeWidth="2" />
+  </svg>
+)

@@ -1,0 +1,194 @@
+import { useState } from 'react'
+import type { MouseEvent } from 'react'
+import { useApp } from '../state/AppContext'
+import {
+  datePart,
+  formatDateTimeShort,
+  formatMD,
+  formatMDTime,
+  localDateOfISO,
+  relativeDue,
+  timePart,
+  todayStr,
+} from '../lib/date'
+import { avatarTone, describeRecurrence } from '../lib/format'
+import { navigate } from '../lib/router'
+import type { TaskItem } from '../lib/types'
+import { CheckIcon, EditIcon, RepeatIcon } from './icons'
+
+interface TaskRowProps {
+  task: TaskItem
+  onToggle: (task: TaskItem) => void | Promise<void>
+  onEdit: (task: TaskItem) => void
+  hidePath?: boolean
+  compact?: boolean
+  showEdit?: boolean
+  toggleDisabled?: boolean
+  toggleDisabledReason?: string
+}
+
+export function TaskRow({
+  task,
+  onToggle,
+  onEdit,
+  hidePath,
+  compact,
+  showEdit = true,
+  toggleDisabled = false,
+  toggleDisabledReason,
+}: TaskRowProps) {
+  const { user } = useApp()
+  const [busy, setBusy] = useState(false)
+
+  const loopEnded = task.isRecurring && task.status === 'ended'
+  const endedUndoable =
+    loopEnded && Boolean(task.completedAt) && localDateOfISO(task.completedAt) === todayStr()
+  const toggleLocked = loopEnded && !endedUndoable
+  const done = task.completed || task.status === 'done' || task.status === 'ended'
+  const displayDate = !task.isRecurring && task.dueDate ? task.dueDate : task.occurDate || task.dueDate
+  const displayDay = datePart(displayDate)
+  const dueTime = !task.isRecurring ? timePart(displayDate) : ''
+  const isToday = displayDay === todayStr()
+  const overdue = !done && task.overdue
+  const isFutureOccurrence =
+    !done && task.isRecurring && Boolean(task.occurDate) && displayDay > todayStr()
+  const showRange =
+    !done && !isFutureOccurrence && !task.isRecurring && Boolean(task.startDate) && task.startDate !== displayDay
+
+  const dateText = done
+    ? task.completedAt
+      ? `完成于 ${formatDateTimeShort(task.completedAt)}`
+      : '已完成'
+    : isFutureOccurrence
+      ? `计划于 ${formatMD(displayDay)}`
+      : task.isRecurring
+        ? `下一期 ${isToday ? '今天' : relativeDue(displayDay)}`
+        : isToday
+          ? dueTime
+            ? `今天 ${dueTime}`
+            : '今天'
+          : displayDate
+            ? `${relativeDue(displayDay)}${!overdue && dueTime ? ` ${dueTime}` : ''}`
+            : '未设日期'
+
+  const assigneeName = task.assigneeName || '未指派'
+  const isMe = user && task.assigneeId === user.id
+  const disabled = toggleLocked || busy || toggleDisabled
+  const toggleTitle = toggleLocked
+    ? '循环已结束'
+    : toggleDisabled
+      ? toggleDisabledReason || '当前不可操作'
+      : done
+        ? '点击撤销完成'
+        : '标记完成'
+
+  const handleToggle = async (e: MouseEvent) => {
+    e.stopPropagation()
+    if (disabled) return
+    setBusy(true)
+    try {
+      await onToggle(task)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const pathText = hidePath
+    ? ''
+    : task.goalId
+      ? `${task.goalTitle}${task.stageTitle ? ` / ${task.stageTitle}` : ''}`
+      : '独立事项'
+
+  return (
+    <li
+      className={`task-row ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''} ${
+        compact ? 'is-compact' : ''
+      } ${task.assigneeId && !isMe ? 'is-assigned-other' : ''}`}
+    >
+      <button
+        type="button"
+        className={`task-check ${done ? 'is-checked' : ''} ${busy ? 'is-busy' : ''}`}
+        onClick={handleToggle}
+        disabled={disabled}
+        aria-label={done ? '撤销完成' : '标记完成'}
+        aria-pressed={done}
+        title={toggleTitle}
+      >
+        {done ? <CheckIcon size={14} /> : null}
+      </button>
+
+      <div className="task-main">
+        <div className="task-title-line">
+          <span className="level-badge level-task level-badge-sm">事项</span>
+          <span className="task-title" title={task.description || task.title}>
+            {task.title}
+          </span>
+          {task.isRecurring ? (
+            <span className={`recur-chip ${loopEnded ? 'is-ended' : ''}`}>
+              <RepeatIcon size={12} />
+              {loopEnded ? '循环已结束' : describeRecurrence(task.recurrence)}
+            </span>
+          ) : null}
+        </div>
+        <div className="task-meta">
+          {pathText ? (
+            task.goalId ? (
+              <button
+                type="button"
+                className="task-path"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  navigate(`/goals/${task.goalId}`)
+                }}
+                title="查看所属目标"
+              >
+                {pathText}
+              </button>
+            ) : (
+              <span className="task-path is-standalone">独立事项</span>
+            )
+          ) : null}
+          <span className={`task-due ${overdue ? 'is-red' : ''}`}>
+            {overdue ? (
+              <>
+                <span className="overdue-dot" />
+                {showRange
+                  ? `${formatMDTime(task.startDate)} – ${formatMDTime(displayDate)} · ${dateText}`
+                  : `${formatMDTime(displayDate)} · ${dateText}`}
+              </>
+            ) : showRange ? (
+              `${formatMDTime(task.startDate)} – ${dateText}`
+            ) : (
+              dateText
+            )}
+          </span>
+          <span className="assignee-chip" title={`负责人：${assigneeName}`}>
+            <span className={`avatar avatar-xs tone-${avatarTone(assigneeName)}`}>
+              {assigneeName.slice(0, 1)}
+            </span>
+            {assigneeName}
+            {isMe ? <em>（我）</em> : null}
+          </span>
+          {done && task.completedByName && task.completedBy !== task.assigneeId ? (
+            <span className="task-by">由 {task.completedByName} 完成</span>
+          ) : null}
+        </div>
+      </div>
+
+      {showEdit ? (
+        <button
+          type="button"
+          className="icon-btn task-edit"
+          onClick={(e) => {
+            e.stopPropagation()
+            onEdit(task)
+          }}
+          aria-label={`编辑事项：${task.title}`}
+          title="编辑"
+        >
+          <EditIcon size={16} />
+        </button>
+      ) : null}
+    </li>
+  )
+}
