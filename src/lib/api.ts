@@ -14,7 +14,7 @@ import type {
 } from './types'
 
 const TOKEN_KEY = 'zhidao_token'
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://zhidaoapi.bin01.com').replace(
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8787').replace(
   /\/+$/,
   '',
 )

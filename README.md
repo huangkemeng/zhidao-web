@@ -1,6 +1,6 @@
 # 知到 Web
 
-知到（zhidao）的前端项目，基于 React + TypeScript + Vite，对接部署在 Cloudflare Workers 上的 Serverless API。
+知到（zhidao）的前端项目，基于 React + TypeScript + Vite，通过 HTTP API 与后端交互。
 
 ## 本地开发
 
@@ -9,13 +9,15 @@ npm install
 npm run dev
 ```
 
-默认请求 `https://zhidaoapi.bin01.com`，接口文档见 <https://zhidaoapi.bin01.com/swagger>。
+默认请求 `http://localhost:8787`（可配合本地运行的 zhidao-serverless 使用）。
 
-需要切换后端时，在项目根目录创建 `.env.local`：
+后端地址通过环境变量 `VITE_API_BASE_URL` 配置，在项目根目录创建 `.env.local`：
 
 ```bash
-VITE_API_BASE_URL=https://zhidaoapi.bin01.com
+VITE_API_BASE_URL=https://api.example.com
 ```
+
+接口文档地址为 `<API 地址>/swagger`。
 
 ## 构建
 
