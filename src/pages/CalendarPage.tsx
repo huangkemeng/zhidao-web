@@ -12,12 +12,14 @@ import {
   toDateStr,
   weekdayName,
 } from '../lib/date'
-import { goalAccent } from '../lib/format'
+import { goalAccent, groupCalendarDay, sortTasks } from '../lib/format'
+import { navigate } from '../lib/router'
 import type { TaskItem } from '../lib/types'
 import { useApp } from '../state/AppContext'
+import { GoalModal } from '../components/GoalForms'
 import { TaskDrawer } from '../components/TaskDrawer'
 import { TaskRow } from '../components/TaskRow'
-import { EmptyState } from '../components/ui'
+import { EmptyState, LevelBadge } from '../components/ui'
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -36,6 +38,37 @@ function sameMonth(y: number, m: number, d: string): boolean {
   return date.getFullYear() === y && date.getMonth() === m
 }
 
+interface DayTaskRowProps {
+  task: TaskItem
+  today: string
+  onToggle: (task: TaskItem) => void | Promise<void>
+  onEdit: (task: TaskItem) => void
+}
+
+/** 当天列表里的一行事项：未来周期与过往循环期不能在这一天继续操作 */
+function DayTaskRow({ task, today, onToggle, onEdit }: DayTaskRowProps) {
+  const done = task.completed || task.status === 'done' || task.status === 'ended'
+  const future = Boolean(task.occurDate) && task.occurDate > today && !done
+  const recurringDoneNotToday = task.isRecurring && done && localDateOfISO(task.completedAt) !== today
+  const disable = future || recurringDoneNotToday
+  const reason = future
+    ? '计划中的未来周期，到期后才能完成'
+    : recurringDoneNotToday
+      ? '循环事项仅可在完成当天撤销'
+      : undefined
+  return (
+    <TaskRow
+      task={task}
+      onToggle={onToggle}
+      onEdit={onEdit}
+      hidePath
+      compact
+      toggleDisabled={disable}
+      toggleDisabledReason={reason}
+    />
+  )
+}
+
 export function CalendarPage() {
   const { user, goals, dataVersion, refreshAll, toast, notifyError } = useApp()
   const now = new Date()
@@ -49,6 +82,7 @@ export function CalendarPage() {
   const [goalFilter, setGoalFilter] = useState('all')
   const [assigneeFilter, setAssigneeFilter] = useState('all')
   const [taskModal, setTaskModal] = useState<TaskModalState>(null)
+  const [goalModalOpen, setGoalModalOpen] = useState(false)
 
   const today = todayStr()
   const cells = useMemo(() => monthMatrix(year, monthIndex), [year, monthIndex])
@@ -112,11 +146,15 @@ export function CalendarPage() {
       if (!map[d]) map[d] = []
       map[d].push(it)
     })
+    Object.keys(map).forEach((d) => {
+      map[d] = sortTasks(map[d])
+    })
     return map
   }, [filtered])
 
   const showData = !loading && loadedKey === rangeKey
   const selectedItems = byDate[selectedDate] || []
+  const dayGroups = groupCalendarDay(goals, selectedItems)
 
   const firstSelectedFor = (y: number, m: number) => {
     const t = todayStr()
@@ -180,10 +218,10 @@ export function CalendarPage() {
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => setTaskModal({ mode: 'create', date: selectedDate })}
+            onClick={() => setGoalModalOpen(true)}
           >
             <PlusIcon size={17} />
-            新建事项
+            新建目标
           </button>
         </div>
       </header>
@@ -346,30 +384,94 @@ export function CalendarPage() {
           </header>
 
           {selectedItems.length > 0 ? (
-            <ul className="task-list cal-task-list">
-              {selectedItems.map((it) => {
-                const done = it.completed || it.status === 'done' || it.status === 'ended'
-                const future = Boolean(it.occurDate) && it.occurDate > today && !done
-                const recurringDoneNotToday =
-                  it.isRecurring && done && localDateOfISO(it.completedAt) !== today
-                const disable = future || recurringDoneNotToday
-                const reason = future
-                  ? '计划中的未来周期，到期后才能完成'
-                  : recurringDoneNotToday
-                    ? '循环事项仅可在完成当天撤销'
-                    : undefined
+            <div className="cal-day-groups cal-task-list">
+              {dayGroups.goals.map((group) => {
+                const total =
+                  group.directTasks.length +
+                  group.stages.reduce((sum, sg) => sum + sg.tasks.length, 0)
                 return (
-                  <TaskRow
-                    key={it.key || `${it.id}-${it.occurDate}`}
-                    task={it}
-                    onToggle={toggleTask}
-                    onEdit={(task) => setTaskModal({ mode: 'edit', task })}
-                    toggleDisabled={disable}
-                    toggleDisabledReason={reason}
-                  />
+                  <section
+                    key={group.id}
+                    className="cal-group"
+                    style={{ borderLeftColor: goalAccent(group.id) }}
+                  >
+                    <header className="cal-group-head">
+                      <button
+                        type="button"
+                        className="cal-group-title"
+                        onClick={() => navigate(`/goals/${group.id}`)}
+                        title="查看所属目标"
+                      >
+                        <LevelBadge kind="goal" />
+                        <span>{group.title}</span>
+                      </button>
+                      <span className="count-pill">{total}</span>
+                    </header>
+
+                    {group.stages.map((sg) => (
+                      <div key={sg.id} className="cal-stage-group">
+                        <header className="cal-stage-head">
+                          <LevelBadge kind="stage" />
+                          <span className="cal-stage-title">{sg.title}</span>
+                          <span className="count-pill">{sg.tasks.length}</span>
+                        </header>
+                        <ul className="task-list cal-sub-list">
+                          {sg.tasks.map((it) => (
+                            <DayTaskRow
+                              key={it.key || `${it.id}-${it.occurDate}`}
+                              task={it}
+                              today={today}
+                              onToggle={toggleTask}
+                              onEdit={(task) => setTaskModal({ mode: 'edit', task })}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+
+                    {group.directTasks.length > 0 ? (
+                      <div className="cal-stage-group">
+                        <header className="cal-stage-head">
+                          <span className="cal-direct-label">直接关联目标</span>
+                          <span className="count-pill">{group.directTasks.length}</span>
+                        </header>
+                        <ul className="task-list cal-sub-list">
+                          {group.directTasks.map((it) => (
+                            <DayTaskRow
+                              key={it.key || `${it.id}-${it.occurDate}`}
+                              task={it}
+                              today={today}
+                              onToggle={toggleTask}
+                              onEdit={(task) => setTaskModal({ mode: 'edit', task })}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </section>
                 )
               })}
-            </ul>
+
+              {dayGroups.standalone.length > 0 ? (
+                <section className="cal-group cal-group-standalone">
+                  <header className="cal-group-head">
+                    <span className="cal-group-standalone-label">独立事项</span>
+                    <span className="count-pill">{dayGroups.standalone.length}</span>
+                  </header>
+                  <ul className="task-list cal-sub-list">
+                    {dayGroups.standalone.map((it) => (
+                      <DayTaskRow
+                        key={it.key || `${it.id}-${it.occurDate}`}
+                        task={it}
+                        today={today}
+                        onToggle={toggleTask}
+                        onEdit={(task) => setTaskModal({ mode: 'edit', task })}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </div>
           ) : (
             <EmptyState
               title={loading ? '正在加载这一天…' : '这一天没有安排事项'}
@@ -412,6 +514,14 @@ export function CalendarPage() {
           defaultDate={taskModal.mode === 'create' ? taskModal.date : undefined}
           onClose={() => setTaskModal(null)}
           onChanged={refreshAll}
+        />
+      ) : null}
+
+      {goalModalOpen ? (
+        <GoalModal
+          mode="create"
+          onClose={() => setGoalModalOpen(false)}
+          onSaved={() => void refreshAll()}
         />
       ) : null}
     </div>

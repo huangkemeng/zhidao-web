@@ -1,4 +1,4 @@
-import type { Recurrence, Stage, TaskItem } from './types'
+import type { Goal, Recurrence, Stage, TaskItem } from './types'
 import { datePart, formatMD, formatMDTime, timePart } from './date'
 
 export interface QuadrantMeta {
@@ -32,13 +32,6 @@ export function quadrantOfTask(task: { quadrant?: string; important: boolean; ur
   return task.quadrant || quadrantOf(task.important, task.urgent)
 }
 
-// 先紧急后重要：q1(重要且紧急) → q3(紧急不重要) → q2(重要不紧急) → q4(都不)
-const QUADRANT_ORDER: Record<string, number> = { q1: 0, q3: 1, q2: 2, q4: 3 }
-
-export function quadrantOrder(key: string): number {
-  return QUADRANT_ORDER[key] ?? 4
-}
-
 /** 排序时间：开始时间优先，未设置时用结束时间 */
 export function sortTimeOf(startDate: string, dueDate: string): string {
   return startDate || dueDate
@@ -52,23 +45,161 @@ export function compareSortTime(a: string, b: string): number {
   return a < b ? -1 : 1
 }
 
-/** 同一分组内的事项排序：先时间，时间相同或都未设置时按象限 */
-export function compareTaskOrder(a: TaskItem, b: TaskItem): number {
-  const diff = compareSortTime(
-    sortTimeOf(a.startDate, a.dueDate),
-    sortTimeOf(b.startDate, b.dueDate),
-  )
-  if (diff !== 0) return diff
-  return quadrantOrder(quadrantOfTask(a)) - quadrantOrder(quadrantOfTask(b))
+// 布尔比较：勾选（true）的排在前面，字段缺失按未勾选处理。
+function compareBoolFirst(a = false, b = false): number {
+  if (a === b) return 0
+  return a ? -1 : 1
 }
 
-/** 事项排序：未完成（待跟进/跟进中）在前、已完成在后，组内按 compareTaskOrder */
+/** 通用排序字段：目标只有结束时间，阶段有开始与结束时间，事项另有紧急与重要 */
+export interface SortableItem {
+  startDate?: string
+  dueDate?: string
+  urgent?: boolean
+  important?: boolean
+  createdAt?: string
+}
+
+/**
+ * 目标 / 阶段 / 事项共用的显示排序：
+ * 开始时间 → 结束时间 → 紧急 → 重要 → 创建时间。
+ * 没有开始时间时用结束时间顶上；时间为空、时间为空的排最后。
+ */
+export function compareCommonOrder(a: SortableItem, b: SortableItem): number {
+  const timeDiff = compareSortTime(
+    sortTimeOf(a.startDate || '', a.dueDate || ''),
+    sortTimeOf(b.startDate || '', b.dueDate || ''),
+  )
+  if (timeDiff !== 0) return timeDiff
+  const dueDiff = compareSortTime(a.dueDate || '', b.dueDate || '')
+  if (dueDiff !== 0) return dueDiff
+  const urgentDiff = compareBoolFirst(a.urgent, b.urgent)
+  if (urgentDiff !== 0) return urgentDiff
+  const importantDiff = compareBoolFirst(a.important, b.important)
+  if (importantDiff !== 0) return importantDiff
+  return compareSortTime(a.createdAt || '', b.createdAt || '')
+}
+
+/** 目标排序：进行中在前、已完成在后，组内按通用排序 */
+export function sortGoals(goals: Goal[]): Goal[] {
+  const isOpen = (g: Goal) => g.status === 'active'
+  return [
+    ...goals.filter(isOpen).sort(compareCommonOrder),
+    ...goals.filter((g) => !isOpen(g)).sort(compareCommonOrder),
+  ]
+}
+
+/** 阶段排序：进行中在前、已完成在后，组内按通用排序 */
+export function sortStages(stages: Stage[]): Stage[] {
+  const isOpen = (s: Stage) => s.status === 'active'
+  return [
+    ...stages.filter(isOpen).sort(compareCommonOrder),
+    ...stages.filter((s) => !isOpen(s)).sort(compareCommonOrder),
+  ]
+}
+
+/** 事项排序：未完成（待跟进/跟进中）在前、已完成在后，组内按通用排序 */
 export function sortTasks(tasks: TaskItem[]): TaskItem[] {
   const isOpen = (t: TaskItem) => t.status === 'pending' || t.status === 'doing'
   return [
-    ...tasks.filter(isOpen).sort(compareTaskOrder),
-    ...tasks.filter((t) => !isOpen(t)).sort(compareTaskOrder),
+    ...tasks.filter(isOpen).sort(compareCommonOrder),
+    ...tasks.filter((t) => !isOpen(t)).sort(compareCommonOrder),
   ]
+}
+
+export interface CalendarStageGroup {
+  id: string
+  title: string
+  startDate: string
+  dueDate: string
+  tasks: TaskItem[]
+}
+
+export interface CalendarGoalGroup {
+  id: string
+  title: string
+  dueDate: string
+  stages: CalendarStageGroup[]
+  /** 事项只挂目标、未指定阶段（stageId 为空或阶段已不存在） */
+  directTasks: TaskItem[]
+}
+
+export interface CalendarDayGroups {
+  goals: CalendarGoalGroup[]
+  /** 不属于任何目标、阶段的独立事项 */
+  standalone: TaskItem[]
+}
+
+/** 阶段排序键：只有日期时，开始按当天 00:00、结束按当天 23:59 参与比较 */
+function stageStartKey(startDate: string): string {
+  if (!startDate) return ''
+  return timePart(startDate) ? startDate : `${datePart(startDate)}T00:00`
+}
+
+function stageEndKey(dueDate: string): string {
+  if (!dueDate) return ''
+  return timePart(dueDate) ? dueDate : `${datePart(dueDate)}T23:59`
+}
+
+/**
+ * 把某天的事项整理成「目标 → 阶段 → 事项」三层分组。
+ * 目标、阶段与组内事项均按通用排序比较；不属于目标或阶段的独立事项单独成组。
+ */
+export function groupCalendarDay(goals: Goal[], items: TaskItem[]): CalendarDayGroups {
+  if (items.length === 0) return { goals: [], standalone: [] }
+
+  const goalMap = new Map(goals.map((g) => [g.id, g]))
+  const goalGroups = new Map<string, CalendarGoalGroup>()
+  const standalone: TaskItem[] = []
+
+  for (const item of items) {
+    if (!item.goalId) {
+      standalone.push(item)
+      continue
+    }
+    let group = goalGroups.get(item.goalId)
+    if (!group) {
+      group = {
+        id: item.goalId,
+        title: item.goalTitle || '未命名目标',
+        dueDate: goalMap.get(item.goalId)?.dueDate || '',
+        stages: [],
+        directTasks: [],
+      }
+      goalGroups.set(item.goalId, group)
+    }
+    const stage = item.stageId
+      ? goalMap.get(item.goalId)?.stages.find((s) => s.id === item.stageId)
+      : undefined
+    if (!stage) {
+      group.directTasks.push(item)
+      continue
+    }
+    let stageGroup = group.stages.find((sg) => sg.id === stage.id)
+    if (!stageGroup) {
+      stageGroup = {
+        id: stage.id,
+        title: stage.title,
+        startDate: stage.startDate,
+        dueDate: stage.dueDate,
+        tasks: [],
+      }
+      group.stages.push(stageGroup)
+    }
+    stageGroup.tasks.push(item)
+  }
+
+  const sortedGoals = [...goalGroups.values()]
+    .map((group) => ({
+      ...group,
+      stages: group.stages
+        .map((sg) => ({ ...sg, tasks: sortTasks(sg.tasks) }))
+        .sort(compareCommonOrder),
+      directTasks: sortTasks(group.directTasks),
+    }))
+    .sort(compareCommonOrder)
+
+  return { goals: sortedGoals, standalone: sortTasks(standalone) }
 }
 
 export const WEEKDAY_OPTIONS = [
@@ -101,17 +232,6 @@ export function stageCompactTime(startDate: string, dueDate: string): string {
   return '不设时间'
 }
 
-// 阶段比较键：只有日期时，开始按当天 00:00、结束按当天 23:59 参与比较。
-function stageStartKey(stage: Stage): string {
-  if (!stage.startDate) return ''
-  return timePart(stage.startDate) ? stage.startDate : `${datePart(stage.startDate)}T00:00`
-}
-
-function stageEndKey(stage: Stage): string {
-  if (!stage.dueDate) return ''
-  return timePart(stage.dueDate) ? stage.dueDate : `${datePart(stage.dueDate)}T23:59`
-}
-
 /**
  * 看板默认展开哪个阶段：只在进行中阶段里挑。
  * 优先覆盖当前时间的（取最早结束的）；否则取最近的未来阶段；都在过去时取最近结束的。
@@ -126,8 +246,8 @@ export function defaultOpenStageId(stages: Stage[], nowKey: string): string {
   const past: Stage[] = []
   const undated: Stage[] = []
   for (const stage of active) {
-    const start = stageStartKey(stage)
-    const end = stageEndKey(stage)
+    const start = stageStartKey(stage.startDate)
+    const end = stageEndKey(stage.dueDate)
     if (!start && !end) {
       undated.push(stage)
       continue
@@ -138,9 +258,9 @@ export function defaultOpenStageId(stages: Stage[], nowKey: string): string {
   }
 
   const byStart = (a: Stage, b: Stage) =>
-    compareSortTime(stageStartKey(a) || stageEndKey(a), stageStartKey(b) || stageEndKey(b))
+    compareSortTime(stageStartKey(a.startDate) || stageEndKey(a.dueDate), stageStartKey(b.startDate) || stageEndKey(b.dueDate))
   const byEnd = (a: Stage, b: Stage) =>
-    compareSortTime(stageEndKey(a) || stageStartKey(a), stageEndKey(b) || stageStartKey(b))
+    compareSortTime(stageEndKey(a.dueDate) || stageStartKey(a.startDate), stageEndKey(b.dueDate) || stageStartKey(b.startDate))
 
   if (current.length > 0) return [...current].sort(byEnd)[0].id
   if (future.length > 0) return [...future].sort(byStart)[0].id

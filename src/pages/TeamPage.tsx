@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { formatMD } from '../lib/date'
+import { sortGoals, sortTasks } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { TaskItem, TeamResp } from '../lib/types'
 import { useApp } from '../state/AppContext'
@@ -61,8 +62,8 @@ export function TeamPage() {
     }
   }
 
-  const assigned = data?.assigned || []
-  const sharedGoals = data?.sharedGoals || []
+  const assigned = sortTasks(data?.assigned || [])
+  const sharedGoals = sortGoals(data?.sharedGoals || [])
 
   return (
     <div className="page team-page">
@@ -94,7 +95,7 @@ export function TeamPage() {
                 <h2>指派给我的事项</h2>
                 <span className="count-pill">{assigned.length}</span>
               </div>
-              <span className="section-note">按结束时间排序，逾期事项优先出现在今日</span>
+              <span className="section-note">按开始、结束时间与优先级排序，逾期事项优先出现在今日</span>
             </div>
 
             {assigned.length > 0 ? (

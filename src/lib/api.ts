@@ -123,8 +123,6 @@ export const api = {
     id: string,
     body: { title: string; description: string; dueDate: string },
   ) => request<GoalResp>({ method: 'PUT', path: `/goals/${id}`, body }),
-  completeGoal: (id: string) => request<GoalResp>({ method: 'POST', path: `/goals/${id}/complete` }),
-  reopenGoal: (id: string) => request<GoalResp>({ method: 'POST', path: `/goals/${id}/reopen` }),
   deleteGoal: (id: string) => request<OkResp>({ method: 'DELETE', path: `/goals/${id}` }),
 
   addMember: (goalId: string, email: string) =>
@@ -145,9 +143,6 @@ export const api = {
     id: string,
     body: { title: string; description: string; startDate: string; dueDate: string },
   ) => request<StageResp>({ method: 'PUT', path: `/stages/${id}`, body }),
-  completeStage: (id: string) =>
-    request<StageResp>({ method: 'POST', path: `/stages/${id}/complete` }),
-  reopenStage: (id: string) => request<StageResp>({ method: 'POST', path: `/stages/${id}/reopen` }),
   deleteStage: (id: string) => request<OkResp>({ method: 'DELETE', path: `/stages/${id}` }),
 
   createTask: (body: TaskPayload) => request<TaskResp>({ method: 'POST', path: '/tasks', body }),

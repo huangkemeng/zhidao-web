@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { datePart, formatYMD, formatYMDTime, todayStr } from '../lib/date'
-import { avatarTone, compareSortTime, sortTasks, sortTimeOf } from '../lib/format'
+import { avatarTone, sortStages, sortTasks } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { RouteInfo } from '../lib/router'
 import type { Goal, Stage, TaskItem } from '../lib/types'
@@ -12,7 +12,6 @@ import { TaskRow } from '../components/TaskRow'
 import { MemberModal } from '../components/MemberModal'
 import { ConfirmDialog, EmptyState, LevelBadge, Spinner } from '../components/ui'
 import {
-  CheckIcon,
   CheckSquareIcon,
   ChevronLeftIcon,
   ClockIcon,
@@ -29,16 +28,9 @@ type TaskModalState =
   | { mode: 'edit'; task: TaskItem }
   | null
 type ConfirmState =
-  | { kind: 'completeGoal' }
   | { kind: 'deleteGoal' }
-  | { kind: 'completeStage'; stage: Stage }
   | { kind: 'deleteStage'; stage: Stage }
   | null
-
-// 阶段排序：开始时间优先，未设置时按结束时间；都未设置排最后
-function compareStages(a: Stage, b: Stage): number {
-  return compareSortTime(sortTimeOf(a.startDate, a.dueDate), sortTimeOf(b.startDate, b.dueDate))
-}
 
 export function GoalDetailPage({ route }: { route: RouteInfo }) {
   const { user, goals, dataVersion, refreshAll, toast, notifyError } = useApp()
@@ -111,42 +103,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
     }
   }
 
-  const doCompleteGoal = async () => {
-    if (!goal) return
-    setActionBusy(true)
-    try {
-      const res = await api.completeGoal(goal.id)
-      setGoal(res.goal)
-      setConfirm(null)
-      toast('目标已完成')
-      await refreshAll()
-    } catch (err) {
-      setConfirm(null)
-      notifyError(err)
-    } finally {
-      setActionBusy(false)
-    }
-  }
-
-  const handleCompleteGoal = () => {
-    if (!goal) return
-    const open = goal.tasks.filter((t) => t.status === 'pending' || t.status === 'doing').length
-    if (open > 0) setConfirm({ kind: 'completeGoal' })
-    else void doCompleteGoal()
-  }
-
-  const doReopenGoal = async () => {
-    if (!goal) return
-    try {
-      const res = await api.reopenGoal(goal.id)
-      setGoal(res.goal)
-      toast('目标已恢复进行中')
-      await refreshAll()
-    } catch (err) {
-      notifyError(err)
-    }
-  }
-
   const doDeleteGoal = async () => {
     if (!goal) return
     setActionBusy(true)
@@ -161,40 +117,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
       notifyError(err)
     } finally {
       setActionBusy(false)
-    }
-  }
-
-  const doCompleteStage = async (stage: Stage) => {
-    setActionBusy(true)
-    try {
-      await api.completeStage(stage.id)
-      setConfirm(null)
-      toast('阶段已完成')
-      await refreshAll()
-    } catch (err) {
-      setConfirm(null)
-      notifyError(err)
-    } finally {
-      setActionBusy(false)
-    }
-  }
-
-  const handleCompleteStage = (stage: Stage) => {
-    if (!goal) return
-    const open = goal.tasks.filter(
-      (t) => t.stageId === stage.id && (t.status === 'pending' || t.status === 'doing'),
-    ).length
-    if (open > 0) setConfirm({ kind: 'completeStage', stage })
-    else void doCompleteStage(stage)
-  }
-
-  const doReopenStage = async (stage: Stage) => {
-    try {
-      await api.reopenStage(stage.id)
-      toast('阶段已恢复进行中')
-      await refreshAll()
-    } catch (err) {
-      notifyError(err)
     }
   }
 
@@ -255,26 +177,17 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
     goal.progress.total > 0
       ? Math.min(100, Math.round((goal.progress.done / goal.progress.total) * 100))
       : 0
-  const orderedStages = [
-    ...goal.stages.filter((s) => s.status === 'active').sort(compareStages),
-    ...goal.stages.filter((s) => s.status === 'completed').sort(compareStages),
-  ]
+  const orderedStages = sortStages(goal.stages)
   const directTasks = sortTasks(goal.tasks.filter((t) => !t.stageId))
   const pendingCount = goal.tasks.filter((t) => t.status === 'pending').length
   const doingCount = goal.tasks.filter((t) => t.status === 'doing').length
-  const openCount = pendingCount + doingCount
   const doneCount = goal.tasks.filter((t) => t.status === 'done').length
   const endedCount = goal.tasks.filter((t) => t.status === 'ended').length
   const goalOverdue = goal.status === 'active' && goal.dueDate && goal.dueDate < todayStr()
-  const confirmTaskCount =
-    confirm?.kind === 'completeGoal'
-      ? openCount
-      : confirm?.kind === 'completeStage'
-        ? goal.tasks.filter(
-            (t) =>
-              t.stageId === confirm.stage.id && (t.status === 'pending' || t.status === 'doing'),
-          ).length
-        : 0
+  const stageDoneCount = goal.stages.filter((s) => s.status === 'completed').length
+  const directDoneCount = directTasks.filter(
+    (t) => t.status === 'done' || t.status === 'ended',
+  ).length
   const confirmStageTaskCount =
     confirm?.kind === 'deleteStage'
       ? goal.tasks.filter((t) => t.stageId === confirm.stage.id).length
@@ -315,12 +228,16 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             <div className="hero-progress-head">
               <span>完成进度</span>
               <strong>
-                {goal.progress.done} / {goal.progress.total} 个事项 · {pct}%
+                {goal.progress.done} / {goal.progress.total} 个阶段与事项 · {pct}%
               </strong>
             </div>
             <div className="hero-progress-track">
               <div className="hero-progress-fill" style={{ width: `${pct}%` }} />
             </div>
+            <p className="hero-progress-hint">
+              已完成 {stageDoneCount}/{goal.stages.length} 个阶段、{directDoneCount}/
+              {directTasks.length} 个直接事项；阶段内事项全部完成时阶段自动完成，全部阶段与直接事项完成时目标自动达成。
+            </p>
           </div>
         </div>
 
@@ -329,8 +246,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             type="button"
             className="btn btn-primary"
             onClick={() => setTaskModal({ mode: 'create', stageId: '' })}
-            disabled={completed}
-            title={completed ? '目标已完成，恢复进行中后才能新增事项' : undefined}
           >
             <PlusIcon size={16} />
             新建事项
@@ -339,8 +254,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             type="button"
             className="btn btn-ghost"
             onClick={() => setStageModal({ mode: 'create' })}
-            disabled={completed}
-            title={completed ? '目标已完成，恢复进行中后才能新增阶段' : undefined}
           >
             <PlusIcon size={16} />
             新建阶段
@@ -349,16 +262,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             <EditIcon size={16} />
             编辑目标
           </button>
-          {completed ? (
-            <button type="button" className="btn btn-ghost" onClick={() => void doReopenGoal()}>
-              恢复进行中
-            </button>
-          ) : (
-            <button type="button" className="btn btn-ghost" onClick={handleCompleteGoal}>
-              <CheckIcon size={16} />
-              标记完成
-            </button>
-          )}
           {isCreator ? (
             <button
               type="button"
@@ -374,7 +277,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
 
       {completed ? (
         <div className="form-note detail-completed-note">
-          目标已完成，阶段与事项保留为历史记录。恢复进行中后才能新增阶段或事项。
+          目标已达成：所有阶段与直接关联的事项都已完成。新增阶段或事项后会自动回到进行中。
         </div>
       ) : null}
 
@@ -393,7 +296,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => setStageModal({ mode: 'create' })}
-                disabled={completed}
               >
                 <PlusIcon size={14} />
                 新建阶段
@@ -409,7 +311,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                   type="button"
                   className="btn btn-primary"
                   onClick={() => setStageModal({ mode: 'create' })}
-                  disabled={completed}
                 >
                   <PlusIcon size={16} />
                   新建阶段
@@ -422,7 +323,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                   const stageDone = stage.status === 'completed'
                   const stageOverdue =
                     stage.status === 'active' && stage.dueDate && datePart(stage.dueDate) < todayStr()
-                  const canAddTask = !stageDone && !completed
                   return (
                     <article
                       key={stage.id}
@@ -459,10 +359,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                             type="button"
                             className="btn btn-ghost btn-sm"
                             onClick={() => setTaskModal({ mode: 'create', stageId: stage.id })}
-                            disabled={!canAddTask}
-                            title={
-                              !canAddTask ? (completed ? '目标已完成' : '阶段已完成，恢复进行中后才能新增事项') : undefined
-                            }
                           >
                             <PlusIcon size={14} />
                             事项
@@ -475,24 +371,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                             <EditIcon size={14} />
                             编辑
                           </button>
-                          {stageDone ? (
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-sm"
-                              onClick={() => void doReopenStage(stage)}
-                            >
-                              恢复进行中
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-sm"
-                              onClick={() => handleCompleteStage(stage)}
-                            >
-                              <CheckIcon size={14} />
-                              完成
-                            </button>
-                          )}
                           <button
                             type="button"
                             className="btn btn-ghost btn-sm btn-danger-text"
@@ -518,8 +396,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                         </ul>
                       ) : (
                         <p className="muted-line stage-empty">
-                          这个阶段还没有事项。
-                          {canAddTask ? '为它添加一个今天能完成的事项吧。' : ''}
+                          这个阶段还没有事项。为它添加一个事项后，事项全部完成时阶段会自动完成。
                         </p>
                       )}
                     </article>
@@ -542,7 +419,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => setTaskModal({ mode: 'create', stageId: '' })}
-                disabled={completed}
               >
                 <PlusIcon size={14} />
                 新建事项
@@ -677,41 +553,23 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
       {confirm ? (
         <ConfirmDialog
           title={
-            confirm.kind === 'completeGoal'
-              ? '完成这个目标？'
-              : confirm.kind === 'deleteGoal'
-                ? '删除这个目标？'
-                : confirm.kind === 'completeStage'
-                  ? `完成阶段「${confirm.stage.title}」？`
-                  : `删除阶段「${confirm.stage.title}」？`
+            confirm.kind === 'deleteGoal'
+              ? '删除这个目标？'
+              : `删除阶段「${confirm.stage.title}」？`
           }
           message={
-            confirm.kind === 'completeGoal'
-              ? `还有 ${confirmTaskCount} 个未完成的事项。完成后目标会标记为已完成，这些记录会保留，但不能再新增阶段或事项；可随时恢复进行中。`
-              : confirm.kind === 'deleteGoal'
-                ? '删除后，这个目标下的所有阶段、事项以及循环历史记录都会一并删除，且无法恢复。'
-                : confirm.kind === 'completeStage'
-                  ? `阶段下还有 ${confirmTaskCount} 个未完成的事项。完成后阶段会标记为已完成，事项保留，但不能再向这个阶段新增或移入事项；可随时恢复进行中。`
-                  : confirmStageTaskCount > 0
-                    ? `删除后，阶段下的 ${confirmStageTaskCount} 个事项不会被删除，将改为直接关联到目标「${goal.title}」，历史记录会保留。`
-                    : '删除后无法恢复，确定要删除这个阶段吗？'
-          }
-          confirmLabel={
             confirm.kind === 'deleteGoal'
-              ? '删除目标'
-              : confirm.kind === 'deleteStage'
-                ? '删除阶段'
-                : confirm.kind === 'completeGoal'
-                  ? '标记完成'
-                  : '完成阶段'
+              ? '删除后，这个目标下的所有阶段、事项以及循环历史记录都会一并删除，且无法恢复。'
+              : confirmStageTaskCount > 0
+                ? `删除后，阶段下的 ${confirmStageTaskCount} 个事项不会被删除，将改为直接关联到目标「${goal.title}」，历史记录会保留。`
+                : '删除后无法恢复，确定要删除这个阶段吗？'
           }
-          danger={confirm.kind === 'deleteGoal' || confirm.kind === 'deleteStage'}
+          confirmLabel={confirm.kind === 'deleteGoal' ? '删除目标' : '删除阶段'}
+          danger
           busy={actionBusy}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
-            if (confirm.kind === 'completeGoal') void doCompleteGoal()
-            else if (confirm.kind === 'deleteGoal') void doDeleteGoal()
-            else if (confirm.kind === 'completeStage') void doCompleteStage(confirm.stage)
+            if (confirm.kind === 'deleteGoal') void doDeleteGoal()
             else void doDeleteStage(confirm.stage)
           }}
         />

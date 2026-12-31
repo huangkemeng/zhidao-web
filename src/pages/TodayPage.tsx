@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { formatFull, formatMD, todayStr } from '../lib/date'
+import { sortTasks } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { RouteInfo } from '../lib/router'
 import type { TaskItem, TodayResp } from '../lib/types'
@@ -70,9 +71,9 @@ export function TodayPage({ route }: { route: RouteInfo }) {
     navigate(next === 'all' ? '/today?scope=all' : '/today', true)
   }
 
-  const overdue = data?.overdue || []
-  const todayItems = data?.today || []
-  const completed = data?.completed || []
+  const overdue = sortTasks(data?.overdue || [])
+  const todayItems = sortTasks(data?.today || [])
+  const completed = sortTasks(data?.completed || [])
   const pendingTotal = overdue.length + todayItems.length
   const dateLabel = formatFull(data?.date || todayStr())
 
@@ -168,7 +169,9 @@ export function TodayPage({ route }: { route: RouteInfo }) {
                 <h2>今天要做</h2>
                 <span className="count-pill">{todayItems.length}</span>
               </div>
-              {pendingTotal > 0 ? <span className="section-note">按标题排序，循环事项完成后会自动推进</span> : null}
+              {pendingTotal > 0 ? (
+                <span className="section-note">按开始、结束时间与优先级排序，循环事项完成后会自动推进</span>
+              ) : null}
             </div>
             {todayItems.length > 0 ? (
               <ul className="task-list">

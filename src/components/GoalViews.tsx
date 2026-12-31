@@ -7,6 +7,8 @@ import {
   avatarTone,
   defaultOpenStageId,
   quadrantOfTask,
+  sortGoals,
+  sortStages,
   sortTasks,
   stageCompactTime,
 } from '../lib/format'
@@ -19,7 +21,7 @@ import { TaskRow } from './TaskRow'
 function ProgressBar({ done, total }: { done: number; total: number }) {
   const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0
   return (
-    <div className="goal-progress" title={`已完成 ${done} / ${total} 个事项`}>
+    <div className="goal-progress" title={`已完成 ${done} / ${total}（阶段 + 直接事项）`}>
       <div className="goal-progress-track">
         <div className="goal-progress-fill" style={{ width: `${pct}%` }} />
       </div>
@@ -102,16 +104,7 @@ interface GoalListViewProps {
 }
 
 export function GoalListView({ goals, onOpenGoal }: GoalListViewProps) {
-  const ordered = [...goals].sort((a, b) => {
-    if (a.status !== b.status) return a.status === 'active' ? -1 : 1
-    if (a.dueDate !== b.dueDate) {
-      if (!a.dueDate) return 1
-      if (!b.dueDate) return -1
-      return a.dueDate < b.dueDate ? -1 : 1
-    }
-    if (a.createdAt === b.createdAt) return 0
-    return a.createdAt < b.createdAt ? -1 : 1
-  })
+  const ordered = sortGoals(goals)
 
   return (
     <div className="goal-list-grid">
@@ -309,7 +302,7 @@ export function BoardView({
   // 手动展开/折叠过的阶段；未手动操作时按「离现在最近」的规则默认展开一个。
   const [openOverrides, setOpenOverrides] = useState<Record<string, boolean>>({})
 
-  const filtered = goals.filter((g) => statusFilter === 'all' || g.status === statusFilter)
+  const filtered = sortGoals(goals.filter((g) => statusFilter === 'all' || g.status === statusFilter))
   const nowKey = `${todayStr()}T${nowTime()}`
 
   const tasksFor = (tasks: TaskItem[]) =>
@@ -352,9 +345,9 @@ export function BoardView({
       ) : (
         <div className="board-scroll">
           {filtered.map((goal) => {
-            const directTasks = tasksFor(goal.tasks.filter((t) => !t.stageId || !goal.stages.some((s) => s.id === t.stageId)))
-            const stageGroups = goal.stages
-              .map((stage) => ({ stage, tasks: tasksFor(goal.tasks.filter((t) => t.stageId === stage.id)) }))
+            const directTasks = sortTasks(tasksFor(goal.tasks.filter((t) => !t.stageId || !goal.stages.some((s) => s.id === t.stageId))))
+            const stageGroups = sortStages(goal.stages)
+              .map((stage) => ({ stage, tasks: sortTasks(tasksFor(goal.tasks.filter((t) => t.stageId === stage.id))) }))
               .filter((group) => !mineOnly || group.tasks.length > 0)
             const defaultOpenStage = defaultOpenStageId(
               stageGroups.map((group) => group.stage),
@@ -454,7 +447,6 @@ export function BoardView({
                     type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={() => onCreateStage(goal)}
-                    disabled={goal.status === 'completed'}
                   >
                     <PlusIcon size={14} />
                     阶段
@@ -463,7 +455,6 @@ export function BoardView({
                     type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={() => onCreateTask(goal)}
-                    disabled={goal.status === 'completed'}
                   >
                     <PlusIcon size={14} />
                     事项

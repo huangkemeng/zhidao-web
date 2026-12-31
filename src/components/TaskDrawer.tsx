@@ -442,9 +442,8 @@ export function TaskDrawer({
             >
               <option value="">不关联（独立事项）</option>
               {goals.map((g) => (
-                <option key={g.id} value={g.id} disabled={g.status === 'completed' && g.id !== initialGoalId}>
+                <option key={g.id} value={g.id}>
                   {g.title}
-                  {g.status === 'completed' ? '（已完成）' : ''}
                 </option>
               ))}
             </select>
@@ -459,13 +458,8 @@ export function TaskDrawer({
             >
               <option value="">{goalId ? '直接关联目标（不选阶段）' : '未关联目标时无需选择阶段'}</option>
               {stages.map((s) => (
-                <option
-                  key={s.id}
-                  value={s.id}
-                  disabled={s.status === 'completed' && s.id !== initialStageId}
-                >
+                <option key={s.id} value={s.id}>
                   {s.title}
-                  {s.status === 'completed' ? '（已完成）' : ''}
                 </option>
               ))}
             </select>
@@ -478,8 +472,8 @@ export function TaskDrawer({
           </p>
         ) : null}
         {selectedGoal?.status === 'completed' ? (
-          <p className="field-hint field-hint-warn">
-            「{selectedGoal.title}」已完成，恢复进行中前不能在其下新增或移入事项（仅修改标题、描述等不受影响）。
+          <p className="field-hint">
+            「{selectedGoal.title}」当前已达成；新增或移入事项后会自动回到进行中。
           </p>
         ) : null}
 
