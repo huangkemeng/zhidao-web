@@ -1,4 +1,4 @@
-import type { Recurrence } from './types'
+import type { Recurrence, TaskItem } from './types'
 import { formatMD, formatMDTime } from './date'
 
 export interface QuadrantMeta {
@@ -19,8 +19,55 @@ export const QUADRANT_MAP: Record<string, QuadrantMeta> = Object.fromEntries(
   QUADRANTS.map((q) => [q.key, q]),
 )
 
-export function quadrantLabel(key: string): string {
-  return QUADRANT_MAP[key]?.label || '重要不紧急'
+/** 由「重要」「紧急」两个勾选推导四象限，与后端 quadrantOf 保持一致 */
+export function quadrantOf(important: boolean, urgent: boolean): string {
+  if (important && urgent) return 'q1'
+  if (important) return 'q2'
+  if (urgent) return 'q3'
+  return 'q4'
+}
+
+/** 取事项象限；后端已给出派生值时优先使用 */
+export function quadrantOfTask(task: { quadrant?: string; important: boolean; urgent: boolean }): string {
+  return task.quadrant || quadrantOf(task.important, task.urgent)
+}
+
+// 先紧急后重要：q1(重要且紧急) → q3(紧急不重要) → q2(重要不紧急) → q4(都不)
+const QUADRANT_ORDER: Record<string, number> = { q1: 0, q3: 1, q2: 2, q4: 3 }
+
+export function quadrantOrder(key: string): number {
+  return QUADRANT_ORDER[key] ?? 4
+}
+
+/** 排序时间：开始时间优先，未设置时用结束时间 */
+export function sortTimeOf(startDate: string, dueDate: string): string {
+  return startDate || dueDate
+}
+
+/** 比较两个时间串：空的排最后，其余按字符串升序 */
+export function compareSortTime(a: string, b: string): number {
+  if (a === b) return 0
+  if (!a) return 1
+  if (!b) return -1
+  return a < b ? -1 : 1
+}
+
+/** 同一分组内的事项排序：先时间，时间相同或都未设置时按象限 */
+export function compareTaskOrder(a: TaskItem, b: TaskItem): number {
+  const diff = compareSortTime(
+    sortTimeOf(a.startDate, a.dueDate),
+    sortTimeOf(b.startDate, b.dueDate),
+  )
+  if (diff !== 0) return diff
+  return quadrantOrder(quadrantOfTask(a)) - quadrantOrder(quadrantOfTask(b))
+}
+
+/** 事项排序：未完成在前、已完成在后，组内按 compareTaskOrder */
+export function sortTasks(tasks: TaskItem[]): TaskItem[] {
+  return [
+    ...tasks.filter((t) => t.status === 'pending').sort(compareTaskOrder),
+    ...tasks.filter((t) => t.status !== 'pending').sort(compareTaskOrder),
+  ]
 }
 
 export const WEEKDAY_OPTIONS = [
@@ -44,13 +91,6 @@ export function describeRecurrence(rec: Recurrence | null | undefined): string {
   else base = ''
   if (rec.endDate) base += ` · 至 ${formatMD(rec.endDate)}`
   return base
-}
-
-export function stageTimeText(startDate: string, dueDate: string): string {
-  if (startDate && dueDate) return `开始 ${formatMDTime(startDate)} · 结束 ${formatMDTime(dueDate)}`
-  if (startDate) return `开始 ${formatMDTime(startDate)}`
-  if (dueDate) return `结束 ${formatMDTime(dueDate)}`
-  return ''
 }
 
 export function stageCompactTime(startDate: string, dueDate: string): string {

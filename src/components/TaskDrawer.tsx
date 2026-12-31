@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import { datePart, joinDateTime, parseDate, timePart, todayStr } from '../lib/date'
-import { WEEKDAY_OPTIONS } from '../lib/format'
+import { QUADRANT_MAP, WEEKDAY_OPTIONS, quadrantOf } from '../lib/format'
 import type { Goal, Recurrence, TaskItem, User } from '../lib/types'
 import { useApp } from '../state/AppContext'
 import { ConfirmDialog, Drawer } from './ui'
@@ -36,6 +36,8 @@ interface TaskDrawerProps {
   defaultStageId?: string
   defaultDate?: string
   defaultAssigneeId?: string
+  defaultImportant?: boolean
+  defaultUrgent?: boolean
   onClose: () => void
   onChanged: () => void | Promise<void>
 }
@@ -50,6 +52,8 @@ export function TaskDrawer({
   defaultStageId,
   defaultDate,
   defaultAssigneeId,
+  defaultImportant,
+  defaultUrgent,
   onClose,
   onChanged,
 }: TaskDrawerProps) {
@@ -81,6 +85,8 @@ export function TaskDrawer({
   const [dueDate, setDueDate] = useState(initialDue)
   const [dueTime, setDueTime] = useState(timePart(task?.dueDate || ''))
   const [isRecurring, setIsRecurring] = useState(initialRecurring)
+  const [important, setImportant] = useState(task?.important ?? defaultImportant ?? true)
+  const [urgent, setUrgent] = useState(task?.urgent ?? defaultUrgent ?? false)
   const [freq, setFreq] = useState<Recurrence['freq']>(initialFreq)
   const [weekdays, setWeekdays] = useState<number[]>(initialWeekdays)
   const [monthDay, setMonthDay] = useState<string>(String(initialDay))
@@ -96,6 +102,8 @@ export function TaskDrawer({
   const members = membersOf(selectedGoal, user)
   const loopEnded = mode === 'edit' && task?.isRecurring === true && task?.status === 'ended'
   const schedulingDisabled = loopEnded
+  const quadrantKey = quadrantOf(important, urgent)
+  const quadrantMeta = QUADRANT_MAP[quadrantKey]
 
   const onGoalChange = (nextGoalId: string) => {
     setGoalId(nextGoalId)
@@ -190,6 +198,8 @@ export function TaskDrawer({
         startDate: joinDateTime(startDate, startTime),
         dueDate: joinDateTime(dueDate, isRecurring ? '' : dueTime),
         isRecurring,
+        important,
+        urgent,
         recurrence: buildRecurrence(),
       }
       if (mode === 'create') {
@@ -397,6 +407,28 @@ export function TaskDrawer({
           <span className="field-count">{description.length} / 300</span>
           {errors.description ? <span className="field-error">{errors.description}</span> : null}
         </label>
+
+        <div className="field">
+          <span className="field-label">优先级</span>
+          <div className="priority-row">
+            <label className="check-line">
+              <input
+                type="checkbox"
+                checked={important}
+                onChange={(e) => setImportant(e.target.checked)}
+              />
+              <span>重要</span>
+            </label>
+            <label className="check-line">
+              <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} />
+              <span>紧急</span>
+            </label>
+            <span className={`quadrant-chip quadrant-${quadrantKey}`}>
+              {quadrantMeta.label} · {quadrantMeta.hint}
+            </span>
+          </div>
+          <span className="field-hint">重要＝值得长期投入；紧急＝需要尽快处理。两项组合决定四象限。</span>
+        </div>
 
         <div className="field-grid">
           <label className="field">

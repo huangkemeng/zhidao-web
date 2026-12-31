@@ -170,6 +170,13 @@ export const BoardIcon = (p: IconProps) => (
   </Base>
 )
 
+export const ListIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8.5 6h11.5M8.5 12h11.5M8.5 18h11.5" />
+    <path d="M4.2 6h.01M4.2 12h.01M4.2 18h.01" />
+  </Base>
+)
+
 export const LogoMark = ({ size = 34 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
     <rect x="3" y="4" width="18" height="18" rx="4" fill="#6C5CE7" stroke="#1C1B1A" strokeWidth="2" />

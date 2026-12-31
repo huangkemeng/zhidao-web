@@ -185,6 +185,12 @@
   border-radius: 10px;
 }
 
+.goal-list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
 .goal-card,
 .stage-card {
   display: flex;
@@ -866,61 +872,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ========== 表单：四象限选择 / 循环 ========== */
-.quadrant-picker {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.quadrant-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  background: #fffefb;
-  text-align: left;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
-}
-
-.quadrant-option:hover {
-  border-color: var(--ink);
-}
-
-.quadrant-option.is-active {
-  border-color: var(--ink);
-  background: var(--purple-soft);
-  box-shadow: 2px 2px 0 var(--purple);
-}
-
-.quadrant-option-index {
-  font-family: var(--serif);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-
-.quadrant-option.is-active .quadrant-option-index {
-  color: var(--purple);
-}
-
-.quadrant-option-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.3;
-}
-
-.quadrant-option-text strong {
-  font-size: 13px;
-}
-
-.quadrant-option-text small {
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
+/* ========== 表单：循环 ========== */
 .recurrence-box {
   padding: 12px 13px;
   border: 1.5px dashed var(--ink-3);
@@ -1652,9 +1604,6 @@
   }
   .stage-actions .btn {
     flex: 1 1 auto;
-  }
-  .quadrant-picker {
-    grid-template-columns: minmax(0, 1fr);
   }
   .goal-progress-text {
     font-size: 10px;

@@ -11,7 +11,7 @@ import {
   timePart,
   todayStr,
 } from '../lib/date'
-import { avatarTone, describeRecurrence } from '../lib/format'
+import { QUADRANT_MAP, avatarTone, describeRecurrence, quadrantOfTask } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { TaskItem } from '../lib/types'
 import { CheckIcon, EditIcon, RepeatIcon } from './icons'
@@ -72,6 +72,8 @@ export function TaskRow({
             : '未设日期'
 
   const assigneeName = task.assigneeName || '未指派'
+  const quadrantKey = quadrantOfTask(task)
+  const quadrantMeta = QUADRANT_MAP[quadrantKey]
   const isMe = user && task.assigneeId === user.id
   const disabled = toggleLocked || busy || toggleDisabled
   const toggleTitle = toggleLocked
@@ -127,6 +129,14 @@ export function TaskRow({
             <span className={`recur-chip ${loopEnded ? 'is-ended' : ''}`}>
               <RepeatIcon size={12} />
               {loopEnded ? '循环已结束' : describeRecurrence(task.recurrence)}
+            </span>
+          ) : null}
+          {quadrantMeta ? (
+            <span
+              className={`quadrant-chip quadrant-${quadrantKey} ${done ? 'is-muted' : ''}`}
+              title={`优先级：${quadrantMeta.label}（${quadrantMeta.hint}）`}
+            >
+              {quadrantMeta.label}
             </span>
           ) : null}
         </div>

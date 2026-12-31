@@ -6,20 +6,41 @@ import type { RouteInfo } from '../lib/router'
 import type { Goal, TaskItem } from '../lib/types'
 import { useApp } from '../state/AppContext'
 import { GoalModal, StageDrawer } from '../components/GoalForms'
-import { BoardView, QuadrantView } from '../components/GoalViews'
+import { BoardView, GoalListView, QuadrantView } from '../components/GoalViews'
 import { TaskDrawer } from '../components/TaskDrawer'
 import { EmptyState, Spinner } from '../components/ui'
-import { BoardIcon, GoalsIcon, PlusIcon } from '../components/icons'
+import { BoardIcon, GoalsIcon, ListIcon, PlusIcon } from '../components/icons'
 
-type GoalModalState = { mode: 'create'; quadrant?: string } | { mode: 'edit'; goal: Goal }
+type View = 'list' | 'board' | 'quadrant'
+
+type GoalModalState = { mode: 'create' } | { mode: 'edit'; goal: Goal }
 type TaskModalState =
-  | { mode: 'create'; goal: Goal }
+  | { mode: 'create'; goal?: Goal; quadrant?: string }
   | { mode: 'edit'; task: TaskItem }
   | null
 
+// 从某个象限新建事项时，把象限翻译成「重要」「紧急」两个默认勾选。
+function quadrantFlags(quadrant?: string): { important?: boolean; urgent?: boolean } {
+  if (!quadrant) return {}
+  return { important: quadrant === 'q1' || quadrant === 'q2', urgent: quadrant === 'q1' || quadrant === 'q3' }
+}
+
+function viewOf(route: RouteInfo): View {
+  const raw = route.query.get('view')
+  if (raw === 'board') return 'board'
+  if (raw === 'quadrant') return 'quadrant'
+  return 'list'
+}
+
+function pathOf(view: View): string {
+  if (view === 'board') return '/goals?view=board'
+  if (view === 'quadrant') return '/goals?view=quadrant'
+  return '/goals'
+}
+
 export function GoalsPage({ route }: { route: RouteInfo }) {
   const { goals, goalsLoading, goalsError, refreshGoals, refreshAll, toast, notifyError } = useApp()
-  const view: 'quadrant' | 'board' = route.query.get('view') === 'board' ? 'board' : 'quadrant'
+  const view = viewOf(route)
   const [goalModal, setGoalModal] = useState<GoalModalState | null>(null)
   const [stageModal, setStageModal] = useState<{ goal: Goal } | null>(null)
   const [taskModal, setTaskModal] = useState<TaskModalState>(null)
@@ -37,9 +58,9 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
     navigate(v === 'board' ? '/goals?view=board' : '/goals', true)
   }, [route])
 
-  const switchView = (next: 'quadrant' | 'board') => {
+  const switchView = (next: View) => {
     if (next === view) return
-    navigate(next === 'board' ? '/goals?view=board' : '/goals', true)
+    navigate(pathOf(next), true)
   }
 
   const toggleTask = async (task: TaskItem) => {
@@ -68,17 +89,17 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
         <div>
           <p className="eyebrow">目标地图</p>
           <h1 className="page-title">目标</h1>
-          <p className="page-sub">目标定方向，阶段定路线，事项定今天；事项服务于目标。</p>
+          <p className="page-sub">目标是方向，阶段是路线，事项是今天要做的事。</p>
         </div>
         <div className="page-head-actions">
           <div className="segmented view-switch" role="group" aria-label="视图切换">
             <button
               type="button"
-              className={`segmented-btn ${view === 'quadrant' ? 'is-active' : ''}`}
-              onClick={() => switchView('quadrant')}
+              className={`segmented-btn ${view === 'list' ? 'is-active' : ''}`}
+              onClick={() => switchView('list')}
             >
-              <GoalsIcon size={15} />
-              四象限
+              <ListIcon size={15} />
+              列表
             </button>
             <button
               type="button"
@@ -87,6 +108,14 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
             >
               <BoardIcon size={15} />
               看板
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn ${view === 'quadrant' ? 'is-active' : ''}`}
+              onClick={() => switchView('quadrant')}
+            >
+              <GoalsIcon size={15} />
+              四象限
             </button>
           </div>
           <button
@@ -137,11 +166,14 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
             新建目标
           </button>
         </EmptyState>
+      ) : view === 'list' ? (
+        <GoalListView goals={goals} onOpenGoal={(id) => navigate(`/goals/${id}`)} />
       ) : view === 'quadrant' ? (
         <QuadrantView
           goals={goals}
-          onOpenGoal={(id) => navigate(`/goals/${id}`)}
-          onCreateGoal={(quadrant) => setGoalModal({ mode: 'create', quadrant })}
+          onCreateTask={(quadrant) => setTaskModal({ mode: 'create', quadrant })}
+          onEditTask={(task) => setTaskModal({ mode: 'edit', task })}
+          onToggleTask={toggleTask}
         />
       ) : (
         <BoardView
@@ -158,7 +190,6 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
         <GoalModal
           mode={goalModal.mode}
           goal={goalModal.mode === 'edit' ? goalModal.goal : undefined}
-          defaultQuadrant={goalModal.mode === 'create' ? goalModal.quadrant : undefined}
           onClose={() => setGoalModal(null)}
           onSaved={(g) => {
             const wasCreate = goalModal.mode === 'create'
@@ -182,7 +213,13 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
           mode={taskModal.mode}
           task={taskModal.mode === 'edit' ? taskModal.task : undefined}
           goals={goals}
-          defaultGoalId={taskModal.mode === 'create' ? taskModal.goal.id : undefined}
+          defaultGoalId={taskModal.mode === 'create' ? taskModal.goal?.id : undefined}
+          defaultImportant={
+            taskModal.mode === 'create' ? quadrantFlags(taskModal.quadrant).important : undefined
+          }
+          defaultUrgent={
+            taskModal.mode === 'create' ? quadrantFlags(taskModal.quadrant).urgent : undefined
+          }
           onClose={() => setTaskModal(null)}
           onChanged={refreshAll}
         />

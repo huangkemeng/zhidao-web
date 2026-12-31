@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { datePart, formatMD, todayStr } from '../lib/date'
-import { QUADRANTS, QUADRANT_MAP, avatarTone, stageCompactTime, stageTimeText } from '../lib/format'
-import type { Goal, Stage, TaskItem } from '../lib/types'
+import { formatMD, todayStr } from '../lib/date'
+import { QUADRANTS, QUADRANT_MAP, avatarTone, quadrantOfTask, sortTasks, stageCompactTime } from '../lib/format'
+import type { Goal, TaskItem } from '../lib/types'
 import { useApp } from '../state/AppContext'
 import { LevelBadge } from './ui'
 import { PlusIcon } from './icons'
@@ -29,17 +29,6 @@ function DueChip({ dueDate, status }: { dueDate: string; status: string }) {
     <span className={`due-chip ${overdue ? 'is-overdue' : ''}`}>
       {overdue ? '已逾期 · ' : ''}
       达成时间 {formatMD(dueDate)}
-    </span>
-  )
-}
-
-function StageDateChip({ startDate, dueDate, status }: { startDate: string; dueDate: string; status: string }) {
-  if (!startDate && !dueDate) return <span className="due-chip due-chip-none">不设时间</span>
-  const overdue = status === 'active' && Boolean(dueDate) && datePart(dueDate) < todayStr()
-  return (
-    <span className={`due-chip ${overdue ? 'is-overdue' : ''}`}>
-      {overdue ? '已逾期 · ' : ''}
-      {stageTimeText(startDate, dueDate)}
     </span>
   )
 }
@@ -96,83 +85,61 @@ export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
   )
 }
 
-function StageCard({ stage, goal, onOpen }: { stage: Stage; goal: Goal; onOpen: () => void }) {
+type StatusFilter = 'all' | 'active' | 'completed'
+
+interface GoalListViewProps {
+  goals: Goal[]
+  onOpenGoal: (goalId: string) => void
+}
+
+export function GoalListView({ goals, onOpenGoal }: GoalListViewProps) {
+  const ordered = [...goals].sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'active' ? -1 : 1
+    if (a.dueDate !== b.dueDate) {
+      if (!a.dueDate) return 1
+      if (!b.dueDate) return -1
+      return a.dueDate < b.dueDate ? -1 : 1
+    }
+    if (a.createdAt === b.createdAt) return 0
+    return a.createdAt < b.createdAt ? -1 : 1
+  })
+
   return (
-    <article
-      className={`stage-card ${stage.status === 'completed' ? 'is-completed' : ''}`}
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(e) => openOnKey(e, onOpen)}
-      aria-label={`阶段：${stage.title}，属于${goal.title}`}
-    >
-      <div className="stage-card-top">
-        <LevelBadge kind="stage" />
-        {stage.status === 'completed' ? <span className="status-tag status-done">已完成</span> : null}
-      </div>
-      <h3 className="stage-card-title">{stage.title}</h3>
-      <button
-        type="button"
-        className="stage-card-goal"
-        onClick={(e) => {
-          e.stopPropagation()
-          onOpen()
-        }}
-      >
-        属于：{goal.title}
-      </button>
-      {stage.description ? <p className="stage-card-desc">{stage.description}</p> : null}
-      <div className="goal-card-meta">
-        <StageDateChip startDate={stage.startDate} dueDate={stage.dueDate} status={stage.status} />
-        <span className="meta-chip">{stage.taskCount} 个事项</span>
-      </div>
-      <ProgressBar done={stage.progress.done} total={stage.progress.total} />
-    </article>
+    <div className="goal-list-grid">
+      {ordered.map((g) => (
+        <GoalCard key={g.id} goal={g} onOpen={() => onOpenGoal(g.id)} />
+      ))}
+    </div>
   )
 }
 
-type TypeFilter = 'all' | 'goal' | 'stage'
-type StatusFilter = 'all' | 'active' | 'completed'
-
 interface QuadrantViewProps {
   goals: Goal[]
-  onOpenGoal: (goalId: string) => void
-  onCreateGoal: (quadrant: string) => void
+  onCreateTask: (quadrant: string) => void
+  onEditTask: (task: TaskItem) => void
+  onToggleTask: (task: TaskItem) => Promise<void>
 }
 
-export function QuadrantView({ goals, onOpenGoal, onCreateGoal }: QuadrantViewProps) {
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
+export function QuadrantView({ goals, onCreateTask, onEditTask, onToggleTask }: QuadrantViewProps) {
+  const { user } = useApp()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [mineOnly, setMineOnly] = useState(false)
 
-  const hasStages = goals.some((g) => g.stages.length > 0)
+  const filtered = sortTasks(
+    goals.flatMap((goal) => goal.tasks).filter((task) => {
+      if (mineOnly && user && task.assigneeId !== user.id) return false
+      if (statusFilter === 'active') return task.status === 'pending'
+      if (statusFilter === 'completed') return task.status !== 'pending'
+      return true
+    }),
+  )
 
   return (
     <div className="quadrant-view">
       <div className="filter-bar">
         <div className="filter-group">
-          <span className="filter-label">类型</span>
-          <div className="segmented segmented-sm" role="group" aria-label="类型筛选">
-            {(
-              [
-                ['all', '全部'],
-                ['goal', '只看目标'],
-                ['stage', '只看阶段'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                className={`segmented-btn ${typeFilter === key ? 'is-active' : ''}`}
-                onClick={() => setTypeFilter(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="filter-group">
           <span className="filter-label">状态</span>
-          <div className="segmented segmented-sm" role="group" aria-label="状态筛选">
+          <div className="segmented segmented-sm" role="group" aria-label="事项状态筛选">
             {(
               [
                 ['all', '全部'],
@@ -191,44 +158,16 @@ export function QuadrantView({ goals, onOpenGoal, onCreateGoal }: QuadrantViewPr
             ))}
           </div>
         </div>
+        <label className="check-line board-mine-toggle">
+          <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
+          <span>只看我负责的事项</span>
+        </label>
       </div>
-
-      {!hasStages && typeFilter === 'stage' ? (
-        <p className="muted-line quad-empty-line">还没有阶段，进入目标详情即可为它添加阶段。</p>
-      ) : null}
 
       <div className="quadrant-grid">
         {QUADRANTS.map((q) => {
           const meta = QUADRANT_MAP[q.key]
-          const goalItems =
-            typeFilter === 'stage'
-              ? []
-              : goals.filter(
-                  (g) =>
-                    g.quadrant === q.key &&
-                    (statusFilter === 'all' || g.status === statusFilter),
-                )
-          const stageItems =
-            typeFilter === 'goal'
-              ? []
-              : goals.flatMap((g) =>
-                  g.stages
-                    .filter(
-                      (s) =>
-                        s.quadrant === q.key &&
-                        (statusFilter === 'all' || s.status === statusFilter),
-                    )
-                    .map((s) => ({ goal: g, stage: s })),
-                )
-          const sortedGoals = [...goalItems].sort((a, b) => {
-            if (a.status !== b.status) return a.status === 'active' ? -1 : 1
-            return 0
-          })
-          const sortedStages = [...stageItems].sort((a, b) => {
-            if (a.stage.status !== b.stage.status) return a.stage.status === 'active' ? -1 : 1
-            return 0
-          })
-          const total = sortedGoals.length + sortedStages.length
+          const items = filtered.filter((task) => quadrantOfTask(task) === q.key)
           return (
             <section key={q.key} className={`quadrant-cell quadrant-${q.key}`} aria-label={meta.label}>
               <header className="quadrant-head">
@@ -240,35 +179,32 @@ export function QuadrantView({ goals, onOpenGoal, onCreateGoal }: QuadrantViewPr
                   </div>
                 </div>
                 <div className="quadrant-head-side">
-                  <span className="count-pill">{total}</span>
+                  <span className="count-pill">{items.length}</span>
                   <button
                     type="button"
                     className="icon-btn quad-add"
-                    onClick={() => onCreateGoal(q.key)}
-                    title={`在「${meta.label}」新建目标`}
-                    aria-label={`在${meta.label}新建目标`}
+                    onClick={() => onCreateTask(q.key)}
+                    title={`在「${meta.label}」新建事项`}
+                    aria-label={`在${meta.label}新建事项`}
                   >
                     <PlusIcon size={17} />
                   </button>
                 </div>
               </header>
               <div className="quadrant-body">
-                {total === 0 ? (
-                  <p className="quadrant-empty">这个象限暂时没有目标或阶段</p>
+                {items.length === 0 ? (
+                  <p className="quadrant-empty">这个象限暂时没有事项</p>
                 ) : (
-                  <>
-                    {sortedGoals.map((g) => (
-                      <GoalCard key={g.id} goal={g} onOpen={() => onOpenGoal(g.id)} />
-                    ))}
-                    {sortedStages.map(({ goal, stage }) => (
-                      <StageCard
-                        key={stage.id}
-                        stage={stage}
-                        goal={goal}
-                        onOpen={() => onOpenGoal(goal.id)}
+                  <ul className="task-list">
+                    {items.map((task) => (
+                      <TaskRow
+                        key={task.key}
+                        task={task}
+                        onToggle={onToggleTask}
+                        onEdit={onEditTask}
                       />
                     ))}
-                  </>
+                  </ul>
                 )}
               </div>
             </section>

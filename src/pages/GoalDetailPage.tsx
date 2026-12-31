@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { datePart, formatYMD, formatYMDTime, todayStr } from '../lib/date'
-import { avatarTone, quadrantLabel } from '../lib/format'
+import { avatarTone, compareSortTime, sortTasks, sortTimeOf } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { RouteInfo } from '../lib/router'
 import type { Goal, Stage, TaskItem } from '../lib/types'
@@ -35,14 +35,9 @@ type ConfirmState =
   | { kind: 'deleteStage'; stage: Stage }
   | null
 
-function sortTasks(tasks: TaskItem[]): TaskItem[] {
-  return [...tasks].sort((a, b) => {
-    const aDone = a.status !== 'pending'
-    const bDone = b.status !== 'pending'
-    if (aDone !== bDone) return aDone ? 1 : -1
-    if (!aDone) return a.dueDate.localeCompare(b.dueDate)
-    return (b.completedAt || b.dueDate).localeCompare(a.completedAt || a.dueDate)
-  })
+// 阶段排序：开始时间优先，未设置时按结束时间；都未设置排最后
+function compareStages(a: Stage, b: Stage): number {
+  return compareSortTime(sortTimeOf(a.startDate, a.dueDate), sortTimeOf(b.startDate, b.dueDate))
 }
 
 export function GoalDetailPage({ route }: { route: RouteInfo }) {
@@ -257,8 +252,8 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
       ? Math.min(100, Math.round((goal.progress.done / goal.progress.total) * 100))
       : 0
   const orderedStages = [
-    ...goal.stages.filter((s) => s.status === 'active'),
-    ...goal.stages.filter((s) => s.status === 'completed'),
+    ...goal.stages.filter((s) => s.status === 'active').sort(compareStages),
+    ...goal.stages.filter((s) => s.status === 'completed').sort(compareStages),
   ]
   const directTasks = sortTasks(goal.tasks.filter((t) => !t.stageId))
   const pendingCount = goal.tasks.filter((t) => t.status === 'pending').length
@@ -299,7 +294,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             <p className="goal-hero-desc is-empty">还没有描述，点击「编辑目标」补充它的意义。</p>
           )}
           <div className="goal-hero-meta">
-            <span className="meta-chip">象限：{quadrantLabel(goal.quadrant)}</span>
             <span className={`due-chip ${goalOverdue ? 'is-overdue' : ''}`}>
               {goal.dueDate
                 ? `${goalOverdue ? '已逾期 · ' : ''}达成时间：${formatYMD(goal.dueDate)}`
@@ -437,7 +431,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                             <p className="stage-desc">{stage.description}</p>
                           ) : null}
                           <div className="stage-meta">
-                            <span className="meta-chip">象限：{quadrantLabel(stage.quadrant)}</span>
                             <span className={`due-chip ${stageOverdue ? 'is-overdue' : ''}`}>
                               {stage.startDate || stage.dueDate
                                 ? `${stageOverdue ? '已逾期 · ' : ''}${

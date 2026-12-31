@@ -2,38 +2,9 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import { datePart, joinDateTime, timePart, todayStr } from '../lib/date'
-import { QUADRANTS } from '../lib/format'
 import type { Goal, Stage } from '../lib/types'
 import { useApp } from '../state/AppContext'
 import { Drawer, Modal } from './ui'
-
-interface QuadrantPickerProps {
-  value: string
-  onChange: (v: string) => void
-}
-
-export function QuadrantPicker({ value, onChange }: QuadrantPickerProps) {
-  return (
-    <div className="quadrant-picker" role="radiogroup" aria-label="四象限">
-      {QUADRANTS.map((q) => (
-        <button
-          key={q.key}
-          type="button"
-          role="radio"
-          aria-checked={value === q.key}
-          className={`quadrant-option ${value === q.key ? 'is-active' : ''}`}
-          onClick={() => onChange(q.key)}
-        >
-          <span className="quadrant-option-index">{q.index}</span>
-          <span className="quadrant-option-text">
-            <strong>{q.label}</strong>
-            <small>{q.hint}</small>
-          </span>
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function GoalDueDateField({
   enabled,
@@ -70,16 +41,14 @@ function GoalDueDateField({
 interface GoalModalProps {
   mode: 'create' | 'edit'
   goal?: Goal
-  defaultQuadrant?: string
   onClose: () => void
   onSaved: (goal: Goal) => void
 }
 
-export function GoalModal({ mode, goal, defaultQuadrant, onClose, onSaved }: GoalModalProps) {
+export function GoalModal({ mode, goal, onClose, onSaved }: GoalModalProps) {
   const { toast } = useApp()
   const [title, setTitle] = useState(goal?.title ?? '')
   const [description, setDescription] = useState(goal?.description ?? '')
-  const [quadrant, setQuadrant] = useState(goal?.quadrant ?? defaultQuadrant ?? 'q2')
   const [useDue, setUseDue] = useState(Boolean(goal?.dueDate))
   const [dueDate, setDueDate] = useState(goal?.dueDate || todayStr())
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -104,7 +73,6 @@ export function GoalModal({ mode, goal, defaultQuadrant, onClose, onSaved }: Goa
       const body = {
         title: trimmed,
         description,
-        quadrant,
         dueDate: useDue ? dueDate : '',
       }
       const res =
@@ -165,12 +133,6 @@ export function GoalModal({ mode, goal, defaultQuadrant, onClose, onSaved }: Goa
           {errors.description ? <span className="field-error">{errors.description}</span> : null}
         </label>
         <div className="field">
-          <span className="field-label">
-            四象限（即优先级） <em>*</em>
-          </span>
-          <QuadrantPicker value={quadrant} onChange={setQuadrant} />
-        </div>
-        <div className="field">
           <span className="field-label">达成时间</span>
           <GoalDueDateField enabled={useDue} onToggle={setUseDue} value={dueDate} onChange={setDueDate} />
           {errors.dueDate ? <span className="field-error">{errors.dueDate}</span> : null}
@@ -200,7 +162,6 @@ export function StageDrawer({ mode, goal, stage, onClose, onSaved }: StageDrawer
   const { toast } = useApp()
   const [title, setTitle] = useState(stage?.title ?? '')
   const [description, setDescription] = useState(stage?.description ?? '')
-  const [quadrant, setQuadrant] = useState(stage?.quadrant ?? goal.quadrant)
   const [startDate, setStartDate] = useState(datePart(stage?.startDate || ''))
   const [startTime, setStartTime] = useState(timePart(stage?.startDate || ''))
   const [dueDate, setDueDate] = useState(datePart(stage?.dueDate || ''))
@@ -238,7 +199,6 @@ export function StageDrawer({ mode, goal, stage, onClose, onSaved }: StageDrawer
       const body = {
         title: trimmed,
         description,
-        quadrant,
         startDate: joinDateTime(startDate, startTime),
         dueDate: joinDateTime(dueDate, dueTime),
       }
@@ -299,13 +259,6 @@ export function StageDrawer({ mode, goal, stage, onClose, onSaved }: StageDrawer
           <span className="field-count">{description.length} / 300</span>
           {errors.description ? <span className="field-error">{errors.description}</span> : null}
         </label>
-        <div className="field">
-          <span className="field-label">
-            四象限 <em>*</em>
-          </span>
-          <QuadrantPicker value={quadrant} onChange={setQuadrant} />
-          <span className="field-hint">默认继承目标的四象限，可单独调整。</span>
-        </div>
         <div className="field">
           <span className="field-label">阶段时间（可选）</span>
           <div className="field-grid">

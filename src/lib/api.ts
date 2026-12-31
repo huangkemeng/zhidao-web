@@ -117,11 +117,11 @@ export const api = {
 
   listGoals: () => request<GoalListResp>({ method: 'GET', path: '/goals' }),
   getGoal: (id: string) => request<GoalResp>({ method: 'GET', path: `/goals/${id}` }),
-  createGoal: (body: { title: string; description: string; quadrant: string; dueDate: string }) =>
+  createGoal: (body: { title: string; description: string; dueDate: string }) =>
     request<GoalResp>({ method: 'POST', path: '/goals', body }),
   updateGoal: (
     id: string,
-    body: { title: string; description: string; quadrant: string; dueDate: string },
+    body: { title: string; description: string; dueDate: string },
   ) => request<GoalResp>({ method: 'PUT', path: `/goals/${id}`, body }),
   completeGoal: (id: string) => request<GoalResp>({ method: 'POST', path: `/goals/${id}/complete` }),
   reopenGoal: (id: string) => request<GoalResp>({ method: 'POST', path: `/goals/${id}/reopen` }),
@@ -139,11 +139,11 @@ export const api = {
 
   createStage: (
     goalId: string,
-    body: { title: string; description: string; quadrant: string; startDate: string; dueDate: string },
+    body: { title: string; description: string; startDate: string; dueDate: string },
   ) => request<StageResp>({ method: 'POST', path: `/goals/${goalId}/stages`, body }),
   updateStage: (
     id: string,
-    body: { title: string; description: string; quadrant: string; startDate: string; dueDate: string },
+    body: { title: string; description: string; startDate: string; dueDate: string },
   ) => request<StageResp>({ method: 'PUT', path: `/stages/${id}`, body }),
   completeStage: (id: string) =>
     request<StageResp>({ method: 'POST', path: `/stages/${id}/complete` }),
