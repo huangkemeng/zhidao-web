@@ -4,33 +4,6 @@
 
 [![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/huangkemeng/zhidao-web)
 
-## 本地开发
-
-```bash
-npm install
-npm run dev
-```
-
-默认请求 `http://localhost:8787`（可配合本地运行的 zhidao-serverless 使用）。
-
-后端地址通过环境变量 `VITE_API_BASE_URL` 配置，在项目根目录创建 `.env.local`：
-
-```bash
-VITE_API_BASE_URL=https://api.example.com
-```
-
-接口文档地址为 `<API 地址>/swagger`。
-
-## 构建
-
-```bash
-npm run build
-npm run preview
-npm run lint
-```
-
-构建产物输出到 `dist/`。
-
 ## 部署到 Cloudflare Workers
 
 点上面的 **Deploy to Cloudflare Workers** 按钮即可把本项目部署为 Workers 静态站点：登录 Cloudflare 后选择仓库，构建命令填 `npm run build`，部署命令填 `npx wrangler deploy`（仓库里的 `wrangler.toml` 已声明 `./dist` 为静态资源目录，并开启 `single-page-application` 回退，刷新深层链接不会 404）。
@@ -57,6 +30,33 @@ npm run deploy
 3. **仓库公开可访问**。一键部署按钮要求仓库是公开的，且仓库根目录能读到 `wrangler.toml`；若项目放在子目录，需要在部署配置里补上工作目录。
 
 登录与会话数据保存在浏览器 localStorage，部署完成后重新登录一次即可。
+
+## 本地开发
+
+```bash
+npm install
+npm run dev
+```
+
+默认请求 `http://localhost:8787`（可配合本地运行的 zhidao-serverless 使用）。
+
+后端地址通过环境变量 `VITE_API_BASE_URL` 配置，在项目根目录创建 `.env.local`：
+
+```bash
+VITE_API_BASE_URL=https://api.example.com
+```
+
+接口文档地址为 `<API 地址>/swagger`。
+
+## 构建
+
+```bash
+npm run build
+npm run preview
+npm run lint
+```
+
+构建产物输出到 `dist/`。
 
 ## 目录结构
 
