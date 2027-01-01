@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { ApiError } from '../lib/api'
+import { clearCredentials, loadCredentials, saveCredentials } from '../lib/credentials'
 import { navigate } from '../lib/router'
 import { useApp } from '../state/AppContext'
 import { LogoMark } from '../components/icons'
@@ -13,41 +14,37 @@ function AuthShell({ children }: { children: ReactNode }) {
           <LogoMark size={40} />
           <div>
             <div className="brand-name">知到</div>
-            <div className="brand-sub">ZHIDAO</div>
+            <div className="brand-sub">知所向，从容到</div>
           </div>
         </div>
 
         <div className="auth-brand-copy">
           <p className="eyebrow">目标 · 阶段 · 事项</p>
-          <p className="auth-slogan">知所向，从容到</p>
           <h1>
-            把目标拆成阶段，
+            把想做的，
             <br />
-            把阶段落成<span className="hl">今天的事项</span>。
+            变成做完的。
           </h1>
           <p className="auth-lead">
-            目标是你要的结果，阶段是路上的几步，事项是今天能打勾的一件。循环到点会自动推进，团队可以一起做同一个目标。
+            目标是方向，阶段是路线，事项是今天能打勾的一步。循环的事到点自动出现，团队可以在同一个目标里同行。
           </p>
         </div>
 
         <div className="auth-sample" aria-hidden="true">
           <div className="sample-row sample-goal">
-            <span className="level-badge level-goal">目标</span>
             <span className="sample-text">能熟练使用英语交流</span>
           </div>
           <div className="sample-row sample-stage">
-            <span className="level-badge level-stage">阶段</span>
             <span className="sample-text">考四级</span>
           </div>
           <div className="sample-row sample-task">
             <span className="sample-check" />
-            <span className="level-badge level-task">事项</span>
             <span className="sample-text">学习从句</span>
-            <span className="sample-repeat">↻ 每天</span>
+            <span className="sample-repeat">每天</span>
           </div>
         </div>
 
-        <div className="auth-brand-foot">纸质计划本 · 云端同步 · 免费使用</div>
+        <div className="auth-brand-foot">像一本纸质计划本，数据在云端同步。</div>
       </aside>
 
       <main className="auth-panel">{children}</main>
@@ -70,6 +67,19 @@ export function LoginPage() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [remember, setRemember] = useState(false)
+
+  // 上次勾选过「记住密码」时回填：密码由 AES-GCM 解密还原，退出登录后依然可用
+  useEffect(() => {
+    loadCredentials()
+      .then((saved) => {
+        if (!saved) return
+        setEmail(saved.email)
+        setPassword(saved.password)
+        setRemember(true)
+      })
+      .catch(() => {})
+  }, [])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -83,6 +93,13 @@ export function LoginPage() {
     setFormError('')
     try {
       await login(email.trim(), password)
+      // 登录成功后再记：避免把输错的密码存进去；加密不可用时不阻塞登录
+      try {
+        if (remember) await saveCredentials(email.trim(), password)
+        else clearCredentials()
+      } catch {
+        // 忽略本地存储失败
+      }
       toast('登录成功，欢迎回来')
       navigate('/today', true)
     } catch (err) {
@@ -96,9 +113,8 @@ export function LoginPage() {
   return (
     <AuthShell>
       <form className="auth-card" onSubmit={submit} noValidate>
-        <p className="eyebrow">欢迎回来</p>
-        <h2 className="auth-title">登录知到</h2>
-        <p className="auth-desc">继续推进你的目标与今天的事项。</p>
+        <p className="eyebrow">知到</p>
+        <h2 className="auth-title">欢迎回来</h2>
 
         {formError ? (
           <div className="form-error" role="alert">
@@ -141,6 +157,15 @@ export function LoginPage() {
             </button>
           </div>
           {errors.password ? <span className="field-error">{errors.password}</span> : null}
+        </label>
+
+        <label className="check-line auth-remember">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          <span>记住密码，下次自动填写</span>
         </label>
 
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
@@ -201,9 +226,8 @@ export function RegisterPage() {
   return (
     <AuthShell>
       <form className="auth-card" onSubmit={submit} noValidate>
-        <p className="eyebrow">开始使用</p>
-        <h2 className="auth-title">注册知到</h2>
-        <p className="auth-desc">免费使用，数据保存在云端，多端同步。</p>
+        <p className="eyebrow">知到</p>
+        <h2 className="auth-title">创建账号</h2>
 
         {formError ? (
           <div className="form-error" role="alert">
