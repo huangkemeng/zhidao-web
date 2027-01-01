@@ -221,7 +221,7 @@ export function CalendarPage() {
         <div>
           <p className="eyebrow">时间排期</p>
           <h1 className="page-title">日历</h1>
-          <p className="page-sub">未来周期的循环事项会提前排进日历，点击某一天查看当天安排。</p>
+          <p className="page-sub">把事项摊开在时间上看，点任何一天看当天安排。</p>
         </div>
         <div className="page-head-actions">
           <button
@@ -358,7 +358,7 @@ export function CalendarPage() {
                           className={`cal-chip ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''} ${
                             overdueWarn ? 'is-overdue-warn' : ''
                           } ${future ? 'is-future' : ''}`}
-                          style={{ borderLeftColor: it.goalId ? goalAccent(it.goalId) : '#A8A29E' }}
+                          style={{ borderLeftColor: it.goalId ? goalAccent(it.goalId) : 'var(--ink-3)' }}
                           title={`${it.goalTitle || '独立事项'}${it.stageTitle ? ` / ${it.stageTitle}` : ''} · ${it.title}${
                             it.isRecurring ? '（循环）' : ''
                           }`}
@@ -503,8 +503,8 @@ export function CalendarPage() {
             </div>
           ) : (
             <EmptyState
-              title={loading ? '正在加载这一天…' : '这一天没有安排事项'}
-              description={loading ? undefined : '可以新建一个事项，或点击其他日期查看当天安排。'}
+              title={loading ? '正在加载这一天…' : '这一天很清净'}
+              description={loading ? undefined : '新建一个事项，或看看其他日子。'}
             >
               {!loading ? (
                 <button

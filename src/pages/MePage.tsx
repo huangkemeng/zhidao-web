@@ -55,7 +55,7 @@ export function MePage() {
         <div>
           <p className="eyebrow">个人中心</p>
           <h1 className="page-title">我的</h1>
-          <p className="page-sub">管理昵称与账号，查看自己的参与情况。</p>
+          <p className="page-sub">昵称、账号，和你在这里的痕迹。</p>
         </div>
       </header>
 
@@ -100,7 +100,7 @@ export function MePage() {
             </label>
           </form>
 
-          <p className="profile-sync-note">使用同一账号在任意设备登录即可同步。</p>
+          <p className="profile-sync-note">同一账号登录任意设备，数据自动同步。</p>
         </section>
 
         <aside className="me-side">

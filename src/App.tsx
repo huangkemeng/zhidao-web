@@ -27,7 +27,7 @@ function Splash({ label = '正在加载知到…' }: { label?: string }) {
 function NotFoundPage() {
   return (
     <div className="page">
-      <EmptyState title="页面走丢了" description="这个地址没有对应的页面，回到今日继续推进事项吧。">
+      <EmptyState title="页面走丢了" description="这里什么都没有，回今日看看吧。">
         <button type="button" className="btn btn-primary" onClick={() => navigate('/today')}>
           回到今日
         </button>

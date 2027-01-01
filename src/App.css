@@ -2,59 +2,41 @@
 .today-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 26px;
+  gap: 12px;
+  margin-bottom: 30px;
 }
 
 .stat-card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px 13px;
-  border: 1.5px solid var(--ink);
+  gap: 4px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--line);
   border-radius: 13px;
   background: var(--card);
-  box-shadow: var(--shadow-sm);
-  position: relative;
-  overflow: hidden;
 }
-
-.stat-card::after {
-  content: '';
-  position: absolute;
-  right: -16px;
-  top: -16px;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(28, 27, 26, 0.12);
-}
-
-.stat-overdue { border-top: 4px solid var(--red); }
-.stat-today { border-top: 4px solid var(--ink); }
-.stat-done { border-top: 4px solid var(--green); }
 
 .stat-label {
   font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-2);
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
 }
 
 .stat-num {
   font-family: var(--serif);
   font-size: 32px;
+  font-weight: 600;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
-.stat-hint {
-  font-size: 12px;
-  color: var(--ink-3);
+.stat-num.is-alert {
+  color: var(--red);
 }
 
 .today-section {
-  margin-bottom: 26px;
+  margin-bottom: 30px;
 }
 
 .scope-switch {
@@ -78,7 +60,7 @@
 
 .filter-label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-3);
 }
 
@@ -89,19 +71,18 @@
 .quadrant-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
 .quadrant-cell {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1.5px solid var(--ink);
-  border-radius: 15px;
-  background: rgba(255, 253, 247, 0.82);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
   overflow: hidden;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .quadrant-cell.is-drop-target {
@@ -109,43 +90,40 @@
   background: var(--q-soft);
 }
 
-.quadrant-q1 { --q-color: #d94a2f; --q-soft: #fde6df; }
-.quadrant-q2 { --q-color: var(--purple); --q-soft: var(--purple-soft); }
-.quadrant-q3 { --q-color: #c97a16; --q-soft: var(--amber-soft); }
+.quadrant-q1 { --q-color: var(--red); --q-soft: var(--red-soft); }
+.quadrant-q2 { --q-color: var(--pine); --q-soft: var(--pine-soft); }
+.quadrant-q3 { --q-color: var(--amber); --q-soft: var(--amber-soft); }
 .quadrant-q4 { --q-color: var(--slate); --q-soft: var(--slate-soft); }
-
-.quadrant-cell {
-  border-top: 6px solid var(--q-color);
-}
 
 .quadrant-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1.5px dashed var(--line);
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .quadrant-head-main {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
 .quadrant-index {
   font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--q-color);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .quadrant-head h2 {
-  font-family: var(--serif);
-  font-size: 17px;
-  line-height: 1.25;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .quadrant-head p {
@@ -162,7 +140,7 @@
 }
 
 .quad-add {
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--line);
   background: var(--card);
   width: 30px;
   height: 30px;
@@ -171,24 +149,27 @@
 
 .quad-add:hover {
   background: var(--q-soft);
-  box-shadow: 2px 2px 0 var(--ink);
+  border-color: var(--line-strong);
 }
 
 .quadrant-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 12px;
   flex: 1 1 auto;
 }
 
 .quadrant-empty {
-  padding: 20px 6px;
+  padding: 24px 6px;
   text-align: center;
   font-size: 12px;
   color: var(--ink-3);
-  border: 1px dashed var(--line);
-  border-radius: 10px;
+}
+
+/* 象限格里不再重复显示象限标签，格子标题本身就是答案 */
+.quadrant-cell .quadrant-chip {
+  display: none;
 }
 
 .goal-list-grid {
@@ -201,42 +182,31 @@
 .stage-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 11px 12px;
-  border: 1.5px solid var(--ink);
-  border-radius: 11px;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
   background: var(--card);
-  box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
-}
-
-.goal-card {
-  border-left: 5px solid var(--purple);
-}
-
-.stage-card {
-  border-left: 4px solid var(--teal);
-  background: #fbfdfa;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .goal-card:hover,
 .stage-card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--ink);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-soft);
 }
 
 .goal-card:focus-visible,
 .stage-card:focus-visible {
-  outline: 2px solid var(--purple);
+  outline: 2px solid var(--pine);
   outline-offset: 2px;
 }
 
 .goal-card.is-completed,
 .stage-card.is-completed {
-  opacity: 0.7;
+  opacity: 0.68;
   background: var(--paper-2);
-  box-shadow: 1px 1px 0 var(--ink);
 }
 
 .goal-card.is-completed .goal-card-title,
@@ -261,15 +231,15 @@
   font-family: var(--serif);
   font-size: 17px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.4;
   word-break: break-word;
 }
 
 .stage-card-title {
   font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: #114b4a;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
   word-break: break-word;
 }
 
@@ -277,7 +247,7 @@
 .stage-card-desc {
   font-size: 12px;
   color: var(--ink-3);
-  line-height: 1.55;
+  line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -290,10 +260,10 @@
   background: transparent;
   padding: 0;
   font-size: 11px;
-  font-weight: 600;
-  color: #0b7f7d;
+  font-weight: 500;
+  color: var(--ink-3);
   text-decoration: underline dotted;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 
 .stage-card-goal:hover {
@@ -315,8 +285,7 @@
 
 .members-stack .avatar {
   margin-left: -6px;
-  border: 1.5px solid var(--card);
-  box-shadow: 0 0 0 1px var(--ink);
+  box-shadow: 0 0 0 2px var(--card);
 }
 
 .members-stack .avatar:first-child {
@@ -325,38 +294,37 @@
 
 .shared-label {
   margin-left: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  color: #845708;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
 }
 
 .goal-progress {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   margin-top: 2px;
 }
 
 .goal-progress-track {
   flex: 1 1 auto;
-  height: 6px;
-  border: 1px solid var(--ink);
+  height: 4px;
   border-radius: 999px;
-  background: var(--paper-2);
+  background: var(--paper-3);
   overflow: hidden;
 }
 
 .goal-progress-fill {
   height: 100%;
-  background: var(--purple);
+  background: var(--pine);
   border-radius: 999px;
   transition: width 0.3s ease;
 }
 
 .goal-progress-text {
   font-size: 11px;
-  font-weight: 700;
-  color: var(--ink-2);
+  font-weight: 600;
+  color: var(--ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -367,19 +335,18 @@
 }
 
 .board-empty {
-  padding: 36px 16px;
+  padding: 40px 16px;
   text-align: center;
   font-size: 13px;
   color: var(--ink-3);
-  border: 1.5px dashed var(--ink-3);
+  border: 1px dashed var(--line-strong);
   border-radius: 14px;
-  background: rgba(255, 253, 247, 0.65);
 }
 
 .board-scroll {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: 14px;
   overflow-x: auto;
   padding: 4px 4px 14px;
   scroll-snap-type: x proximity;
@@ -390,23 +357,20 @@
   max-width: 318px;
   display: flex;
   flex-direction: column;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(255, 253, 247, 0.9);
-  box-shadow: var(--shadow);
+  background: var(--card);
   overflow: hidden;
   scroll-snap-align: start;
 }
 
 .board-col.is-completed {
-  opacity: 0.78;
+  opacity: 0.75;
 }
 
 .board-col-head {
-  padding: 13px 14px 11px;
-  border-bottom: 1.5px solid var(--ink);
-  border-top: 5px solid var(--purple);
-  background: var(--card);
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .board-col-title {
@@ -421,7 +385,7 @@
   font-family: var(--serif);
   font-size: 16px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .board-col-title:hover span:last-child {
@@ -452,7 +416,7 @@
 .board-stage {
   margin-bottom: 12px;
   padding-bottom: 10px;
-  border-bottom: 1px dashed var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .board-stage:last-child {
@@ -462,8 +426,9 @@
 
 .board-stage-head {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   width: 100%;
   border: none;
   background: transparent;
@@ -478,7 +443,8 @@
 .board-stage-chev {
   flex: none;
   color: var(--ink-3);
-  transition: transform 0.15s ease;
+  margin-top: 2px;
+  transition: transform 0.18s ease;
 }
 
 .board-stage-head.is-open .board-stage-chev {
@@ -490,9 +456,12 @@
 }
 
 .board-stage-title {
+  flex: 1 1 120px;
+  min-width: 0;
   font-size: 13px;
-  font-weight: 700;
-  color: #114b4a;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink-2);
   word-break: break-word;
 }
 
@@ -502,7 +471,8 @@
 }
 
 .board-stage-due {
-  margin-left: auto;
+  flex: 0 0 auto;
+  margin-left: 0;
   font-size: 11px;
   color: var(--ink-3);
   white-space: nowrap;
@@ -510,10 +480,9 @@
 
 .board-direct-label {
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   color: var(--ink-3);
-  text-transform: uppercase;
 }
 
 .board-task-list {
@@ -528,15 +497,15 @@
 
 .board-hint-empty {
   padding: 10px 2px 14px;
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .board-col-foot {
   display: flex;
   gap: 8px;
-  padding: 9px 12px;
-  border-top: 1.5px dashed var(--line);
-  background: rgba(239, 232, 216, 0.45);
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--paper-2);
 }
 
 .board-col-foot .btn {
@@ -550,18 +519,19 @@
   justify-content: space-between;
   gap: 22px;
   flex-wrap: wrap;
-  padding: 20px 22px;
-  border: 2px solid var(--ink);
-  border-left: 7px solid var(--purple);
+  padding: 24px 26px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--pine);
   border-radius: 16px;
   background: var(--card);
-  box-shadow: 5px 5px 0 var(--ink);
-  margin-bottom: 14px;
+  box-shadow: var(--shadow-soft);
+  margin-bottom: 16px;
 }
 
 .goal-hero.is-completed {
   background: var(--paper-2);
   border-left-color: var(--slate);
+  box-shadow: none;
 }
 
 .goal-hero-main {
@@ -574,13 +544,14 @@
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .goal-hero-title {
   font-family: var(--serif);
   font-size: clamp(25px, 3vw, 34px);
-  line-height: 1.25;
+  font-weight: 700;
+  line-height: 1.3;
   word-break: break-word;
 }
 
@@ -589,17 +560,16 @@
 }
 
 .goal-hero-desc {
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 14px;
   color: var(--ink-2);
-  line-height: 1.75;
+  line-height: 1.8;
   max-width: 680px;
   white-space: pre-wrap;
 }
 
 .goal-hero-desc.is-empty {
   color: var(--ink-3);
-  font-style: italic;
 }
 
 .goal-hero-meta {
@@ -607,11 +577,11 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .hero-progress {
-  margin-top: 14px;
+  margin-top: 16px;
   max-width: 480px;
 }
 
@@ -622,31 +592,25 @@
   gap: 8px;
   font-size: 12px;
   color: var(--ink-3);
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .hero-progress-head strong {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .hero-progress-track {
-  height: 10px;
-  border: 1.5px solid var(--ink);
+  height: 6px;
   border-radius: 999px;
-  background: var(--paper-2);
+  background: var(--paper-3);
   overflow: hidden;
 }
 
 .hero-progress-fill {
   height: 100%;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--purple),
-    var(--purple) 8px,
-    #8377ee 8px,
-    #8377ee 16px
-  );
+  background: var(--pine);
   border-radius: 999px;
   transition: width 0.3s ease;
 }
@@ -687,23 +651,20 @@
 }
 
 .detail-section {
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
 .stage-block {
-  padding: 14px 15px;
-  margin-bottom: 12px;
-  border: 1.5px solid var(--ink);
-  border-left: 4px solid var(--teal);
-  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
   background: var(--card);
-  box-shadow: var(--shadow-sm);
 }
 
 .stage-block.is-completed {
   background: var(--paper-2);
-  border-left-color: var(--slate);
-  opacity: 0.82;
+  opacity: 0.8;
 }
 
 .stage-block-head {
@@ -728,7 +689,7 @@
 
 .stage-title-line h3 {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   word-break: break-word;
 }
@@ -740,11 +701,11 @@
 
 /* 逾期只额外加一条左边框提示，不改变阶段原有的配色 */
 .stage-block.is-overdue {
-  border-left-color: var(--red);
+  border-left: 2px solid var(--red);
 }
 
 .stage-block.is-overdue-warn {
-  border-left-color: var(--amber);
+  border-left: 2px solid var(--amber);
 }
 
 .stage-affil {
@@ -754,8 +715,8 @@
   background: transparent;
   padding: 0;
   font-size: 12px;
-  font-weight: 600;
-  color: #0b7f7d;
+  font-weight: 500;
+  color: var(--ink-3);
   cursor: default;
 }
 
@@ -763,7 +724,7 @@
   margin-top: 4px;
   font-size: 13px;
   color: var(--ink-2);
-  line-height: 1.65;
+  line-height: 1.7;
   white-space: pre-wrap;
 }
 
@@ -784,9 +745,9 @@
 }
 
 .stage-task-list {
-  margin-top: 11px;
-  padding-top: 11px;
-  border-top: 1px dashed var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .stage-empty {
@@ -803,21 +764,21 @@
 }
 
 .side-card {
-  padding: 15px;
-  border: 1.5px solid var(--ink);
+  padding: 16px 18px;
+  border: 1px solid var(--line);
   border-radius: 13px;
   background: var(--card);
-  box-shadow: var(--shadow-sm);
 }
 
 .side-card h3,
 .side-card-head h3 {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 700;
-  margin-bottom: 10px;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 12px;
 }
 
 .side-card-head {
@@ -825,7 +786,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .side-card-head h3 {
@@ -835,13 +796,13 @@
 .side-member-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .side-member-list li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
 }
 
@@ -849,12 +810,13 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .side-member-text strong {
   font-size: 13px;
- overflow: hidden;
+  font-weight: 600;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -871,7 +833,7 @@
   margin-top: 10px;
   font-size: 12px;
   color: var(--ink-3);
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .side-stats {
@@ -883,11 +845,10 @@
 .side-stats > div {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 8px 8px 7px;
-  border: 1.5px solid var(--line);
-  border-radius: 9px;
-  background: var(--paper);
+  gap: 2px;
+  padding: 9px 10px 8px;
+  border-radius: 10px;
+  background: var(--paper-2);
 }
 
 .side-stats span {
@@ -905,17 +866,17 @@
 
 /* ========== 表单：循环 ========== */
 .recurrence-box {
-  padding: 12px 13px;
-  border: 1.5px dashed var(--ink-3);
+  padding: 14px 16px;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(246, 241, 231, 0.6);
+  background: var(--paper-2);
 }
 
 .recurrence-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 11px;
+  margin-top: 12px;
 }
 
 .weekday-row {
@@ -925,24 +886,24 @@
 }
 
 .weekday-chip {
-  padding: 5px 10px;
-  border: 1.5px solid var(--line);
+  padding: 5px 11px;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--card);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-2);
-  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .weekday-chip:hover:not(:disabled) {
-  border-color: var(--ink);
+  border-color: var(--ink-3);
 }
 
 .weekday-chip.is-active {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fffdf7;
+  color: var(--paper);
 }
 
 .weekday-chip:disabled {
@@ -998,11 +959,11 @@
 .member-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 9px;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  background: #fffefb;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--card);
 }
 
 .member-info {
@@ -1010,11 +971,12 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .member-info strong {
   font-size: 13px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1047,10 +1009,10 @@
 }
 
 .remove-panel {
-  padding: 13px 14px;
-  border: 1.5px solid var(--red);
+  padding: 14px 16px;
+  border: 1px solid var(--red);
   border-radius: 12px;
-  background: #fff8f5;
+  background: var(--red-soft);
 }
 
 .remove-panel h3 {
@@ -1061,7 +1023,7 @@
 .remove-panel p {
   font-size: 13px;
   color: var(--ink-2);
-  line-height: 1.65;
+  line-height: 1.7;
   margin-bottom: 10px;
 }
 
@@ -1089,21 +1051,21 @@
 .cal-nav-btn {
   width: 34px;
   height: 34px;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--card);
-  color: var(--ink);
+  color: var(--ink-2);
 }
 
 .cal-nav-btn:hover {
-  background: var(--amber-soft);
-  border-color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  background: var(--paper-2);
+  border-color: var(--line-strong);
 }
 
 .cal-month-title {
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 21px;
+  font-weight: 700;
   line-height: 1.2;
   min-width: 118px;
   text-align: center;
@@ -1121,8 +1083,9 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-3);
+  white-space: nowrap;
 }
 
 .inline-select .select {
@@ -1148,15 +1111,14 @@
 .legend-dot {
   width: 10px;
   height: 10px;
-  border: 1.5px solid var(--ink);
   border-radius: 3px;
   display: inline-block;
 }
 
-.legend-pending { background: var(--card); }
+.legend-pending { background: var(--paper-3); }
 .legend-overdue { background: var(--red); }
 .legend-done { background: var(--green); }
-.legend-future { background: transparent; border-style: dashed; border-color: var(--teal); }
+.legend-future { background: transparent; border: 1px dashed var(--ink-3); }
 
 .legend-note {
   margin-left: auto;
@@ -1172,10 +1134,9 @@
 }
 
 .cal-grid-wrap {
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--card);
-  box-shadow: var(--shadow);
   overflow: hidden;
   min-width: 0;
 }
@@ -1183,24 +1144,19 @@
 .cal-week-head {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  background: var(--ink);
-  color: #f6f1e7;
+  background: var(--paper-2);
+  color: var(--ink-3);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .cal-week-head span {
   padding: 8px 4px;
   text-align: center;
-  border-right: 1px solid rgba(246, 241, 231, 0.15);
-}
-
-.cal-week-head span:last-child {
-  border-right: none;
 }
 
 .cal-week-head .is-weekend {
-  color: var(--amber);
+  color: var(--ink-3);
 }
 
 .cal-grid {
@@ -1208,7 +1164,7 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 1px;
   background: var(--line);
-  border-top: 1.5px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .cal-cell {
@@ -1218,33 +1174,29 @@
   align-items: stretch;
   gap: 4px;
   min-height: 104px;
-  padding: 5px 5px 6px;
+  padding: 6px 6px 7px;
   border: none;
   border-radius: 0;
-  background: #fffdf7;
+  background: var(--card);
   text-align: left;
-  transition: background 0.12s ease;
+  transition: background 0.18s ease;
 }
 
 .cal-cell:hover {
-  background: var(--paper);
+  background: var(--paper-2);
 }
 
 .cal-cell.is-outside {
-  background: #faf7f0;
+  background: var(--paper);
 }
 
 .cal-cell.is-outside .cal-day-num {
-  color: #b3aa9c;
-}
-
-.cal-cell.is-today {
-  background: #fff8e6;
+  color: #b9b3a7;
 }
 
 .cal-cell.is-selected {
-  background: #fff3d6;
-  box-shadow: inset 0 0 0 2px var(--ink);
+  background: var(--pine-soft);
+  box-shadow: inset 0 0 0 1.5px var(--pine);
   z-index: 2;
 }
 
@@ -1264,21 +1216,22 @@
   height: 24px;
   font-family: var(--serif);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .cal-cell.is-today .cal-day-num {
-  background: var(--ink);
-  color: #fffdf7;
+  background: var(--pine);
+  color: var(--card);
   border-radius: 50%;
   font-size: 12px;
 }
 
 .cal-today-tag {
   font-size: 10px;
-  font-weight: 700;
-  color: #845708;
+  font-weight: 500;
+  color: var(--pine);
   margin-right: auto;
   padding-left: 2px;
 }
@@ -1302,12 +1255,12 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 4px;
-  border-left: 3px solid var(--ink);
+  padding: 1px 5px;
+  border-left: 2px solid var(--ink-3);
   border-radius: 0 4px 4px 0;
   background: var(--paper-2);
   font-size: 10.5px;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--ink-2);
   min-width: 0;
 }
@@ -1324,35 +1277,34 @@
 
 .cal-chip.is-overdue {
   background: var(--red-soft);
-  color: #a02d15;
-  font-weight: 600;
+  color: var(--red);
+  font-weight: 500;
 }
 
 .cal-chip.is-overdue-warn {
   background: var(--amber-soft);
-  color: #845708;
-  font-weight: 600;
+  color: var(--amber);
+  font-weight: 500;
 }
 
 .cal-chip.is-done {
-  background: var(--paper-2);
+  background: transparent;
   color: var(--ink-3);
   text-decoration: line-through;
-  opacity: 0.72;
+  opacity: 0.7;
 }
 
 .cal-chip.is-future {
   background: transparent;
   color: var(--ink-3);
-  font-style: italic;
-  border-top: 1px dashed var(--line);
-  border-right: 1px dashed var(--line);
-  border-bottom: 1px dashed var(--line);
+  border-top: 1px dashed var(--line-strong);
+  border-right: 1px dashed var(--line-strong);
+  border-bottom: 1px dashed var(--line-strong);
 }
 
 .cal-more {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-3);
   padding-left: 3px;
 }
@@ -1363,7 +1315,7 @@
   right: 0;
   bottom: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--purple), transparent);
+  background: linear-gradient(90deg, transparent, var(--pine), transparent);
   animation: loadingSlide 1s linear infinite;
 }
 
@@ -1375,12 +1327,11 @@
 .cal-day-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border: 1.5px solid var(--ink);
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--card);
-  box-shadow: var(--shadow);
   position: sticky;
   top: 20px;
   min-width: 0;
@@ -1391,8 +1342,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 10px;
-  border-bottom: 1.5px dashed var(--line);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .cal-day-head .eyebrow {
@@ -1401,7 +1352,8 @@
 
 .cal-day-head h2 {
   font-family: var(--serif);
-  font-size: 25px;
+  font-size: 24px;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -1421,19 +1373,19 @@
 .cal-day-groups {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .cal-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-left: 9px;
-  border-left: 3px solid var(--purple);
+  padding-left: 10px;
+  border-left: 2px solid var(--pine);
 }
 
 .cal-group-standalone {
-  border-left-color: var(--line);
+  border-left-color: var(--line-strong);
 }
 
 .cal-group-head {
@@ -1479,10 +1431,9 @@
 
 .cal-group-standalone-label {
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   color: var(--ink-3);
-  text-transform: uppercase;
 }
 
 .cal-stage-group {
@@ -1490,7 +1441,7 @@
   flex-direction: column;
   gap: 6px;
   padding-left: 8px;
-  border-left: 1.5px dashed var(--line);
+  border-left: 1px solid var(--line);
 }
 
 .cal-stage-head {
@@ -1506,7 +1457,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-2);
 }
 
@@ -1519,10 +1470,9 @@
 
 .cal-direct-label {
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   color: var(--ink-3);
-  text-transform: uppercase;
 }
 
 .cal-sub-list {
@@ -1561,8 +1511,8 @@
 }
 
 .cal-day-foot {
-  padding-top: 10px;
-  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   font-size: 12px;
 }
 
@@ -1571,7 +1521,7 @@
   align-items: flex-start;
   gap: 6px;
   color: var(--ink-3);
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
 .cal-day-tip svg {
@@ -1581,17 +1531,13 @@
 
 /* ========== 团队 ========== */
 .team-section {
-  margin-bottom: 30px;
+  margin-bottom: 32px;
 }
 
 .team-goal-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 14px;
-}
-
-.team-goal-grid .goal-card {
-  box-shadow: var(--shadow);
 }
 
 /* ========== 我的 ========== */
@@ -1603,11 +1549,10 @@
 }
 
 .profile-card {
-  padding: 22px;
-  border: 1.5px solid var(--ink);
+  padding: 24px 26px;
+  border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--card);
-  box-shadow: var(--shadow);
 }
 
 .profile-top {
@@ -1623,6 +1568,7 @@
 .profile-text h2 {
   font-family: var(--serif);
   font-size: 25px;
+  font-weight: 700;
   line-height: 1.25;
   word-break: break-word;
 }
@@ -1630,7 +1576,7 @@
 .profile-text p {
   font-size: 13px;
   color: var(--ink-2);
-  margin-top: 2px;
+  margin-top: 3px;
   word-break: break-all;
 }
 
@@ -1642,9 +1588,9 @@
 }
 
 .me-form {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1.5px dashed var(--line);
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 
 .profile-sync-note {
@@ -1674,18 +1620,19 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 11px;
-  border: 1.5px solid var(--line);
+  padding: 6px 12px;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fffefb;
+  background: var(--card);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-2);
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
 
 .me-link:hover {
-  border-color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  border-color: var(--line-strong);
+  background: var(--paper-2);
 }
 
 .account-card .btn {
@@ -1739,18 +1686,10 @@
     gap: 8px;
   }
   .stat-card {
-    padding: 10px 10px 9px;
-    box-shadow: 1px 1px 0 var(--ink);
-  }
-  .stat-card::after {
-    display: none;
+    padding: 12px 12px 10px;
   }
   .stat-num {
     font-size: 24px;
-  }
-  .stat-hint {
-    font-size: 11px;
-    line-height: 1.4;
   }
   .page-head-actions {
     align-items: stretch;
@@ -1760,7 +1699,6 @@
   }
   .goal-hero {
     padding: 16px;
-    box-shadow: 3px 3px 0 var(--ink);
   }
   .goal-hero-actions .btn {
     flex: 1 1 calc(50% - 8px);
@@ -1791,9 +1729,6 @@
   .cal-month-title {
     font-size: 19px;
     min-width: 100px;
-  }
-  .cal-grid-wrap {
-    box-shadow: var(--shadow-sm);
   }
   .cal-week-head span {
     font-size: 11px;
@@ -1827,7 +1762,7 @@
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--ink-3);
     overflow: hidden;
   }
   .cal-chip span,
@@ -1843,7 +1778,7 @@
   }
   .cal-chip.is-future {
     background: transparent;
-    border: 1.5px dashed var(--teal);
+    border: 1px dashed var(--ink-3);
   }
   .cal-more {
     font-size: 9px;
@@ -1854,10 +1789,10 @@
     display: none;
   }
   .cal-day-panel {
-    padding: 13px;
+    padding: 14px;
   }
   .cal-group {
-    padding-left: 7px;
+    padding-left: 8px;
   }
   .cal-stage-group {
     padding-left: 6px;
@@ -1912,112 +1847,5 @@
   }
   .toast {
     font-size: 12px;
-  }
-}
-
-/* ---------- 使用引导与层级说明 ---------- */
-.hierarchy-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
-  padding: 13px 18px;
-  margin-bottom: 22px;
-  background: var(--paper-2);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-}
-.hierarchy-flow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.hierarchy-arrow {
-  font-weight: 700;
-  color: var(--ink-3);
-}
-.hierarchy-strip p {
-  margin: 0;
-  flex: 1 1 320px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--ink-2);
-}
-
-.guide-card {
-  margin-bottom: 24px;
-  padding: 20px 22px 18px;
-  background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-}
-.guide-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.guide-kicker {
-  margin: 0 0 4px;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  font-weight: 700;
-  color: var(--purple);
-}
-.guide-title {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 19px;
-  line-height: 1.4;
-}
-.guide-steps {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.guide-steps li {
-  padding: 13px 14px;
-  background: var(--paper);
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-}
-.guide-steps li strong {
-  display: block;
-  margin: 9px 0 4px;
-  font-size: 13.5px;
-}
-.guide-steps li p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.65;
-  color: var(--ink-2);
-}
-.guide-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-@media (max-width: 860px) {
-  .guide-steps {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 640px) {
-  .guide-card {
-    padding: 16px 16px 14px;
-  }
-  .guide-title {
-    font-size: 17px;
-  }
-  .hierarchy-strip {
-    padding: 12px 14px;
   }
 }

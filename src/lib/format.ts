@@ -375,7 +375,8 @@ export function avatarTone(name: string): number {
   return hash % 6
 }
 
-const GOAL_ACCENTS = ['#6C5CE7', '#D9772B', '#0E9F98', '#B0487A', '#3F6FB5', '#7A8B2F']
+// 目标色标：低饱和、与纸墨底色协调
+const GOAL_ACCENTS = ['#3E6B57', '#A8683C', '#4A6B8A', '#8A5A7A', '#6B6F3F', '#7A6A56']
 
 export function goalAccent(goalId: string): string {
   let hash = 0

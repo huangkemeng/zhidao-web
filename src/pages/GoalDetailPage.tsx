@@ -213,7 +213,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
       <section className={`goal-hero ${completed ? 'is-completed' : ''}`}>
         <div className="goal-hero-main">
           <div className="goal-hero-top">
-            <LevelBadge kind="goal" />
             <StatusDot status={goalStatus} />
             <OverdueTag state={goalOverdueStateValue} />
             {goal.shared ? <span className="status-tag status-shared">共享中</span> : null}
@@ -222,14 +221,14 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
           {goal.description ? (
             <p className="goal-hero-desc">{goal.description}</p>
           ) : (
-            <p className="goal-hero-desc is-empty">还没有描述，点击「编辑目标」补充它的意义。</p>
+            <p className="goal-hero-desc is-empty">还没有描述。</p>
           )}
           <div className="goal-hero-meta">
-            <span className={`due-chip ${goalOverdue ? 'is-overdue' : ''}`}>
-              {goal.dueDate
-                ? `${goalOverdue ? '已严重逾期 · ' : ''}达成时间：${formatYMD(goal.dueDate)}`
-                : '不设达成时间'}
-            </span>
+            {goal.dueDate ? (
+              <span className={`due-chip ${goalOverdue ? 'is-overdue' : ''}`}>
+                {`${goalOverdue ? '已严重逾期 · ' : ''}达成时间：${formatYMD(goal.dueDate)}`}
+              </span>
+            ) : null}
             <span className="meta-chip">{goal.stages.length} 个阶段</span>
             <span className="meta-chip">{goal.taskCount} 个事项</span>
           </div>
@@ -245,7 +244,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             </div>
             <p className="hero-progress-hint">
               已完成 {stageDoneCount}/{goal.stages.length} 个阶段、{directDoneCount}/
-              {directTasks.length} 个直接事项；阶段内事项全部完成时阶段自动完成，全部阶段与直接事项完成时目标自动达成。
+              {directTasks.length} 个直接事项；全部完成时目标自动达成。
             </p>
           </div>
         </div>
@@ -314,7 +313,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             {orderedStages.length === 0 ? (
               <EmptyState
                 title="还没有阶段"
-                description="阶段是通往目标的必经之路。比如目标「能熟练使用英语交流」下可以有「考四级」「考六级」；事项也可以直接关联目标。"
+                description="阶段是通往目标的必经之路；事项也可以直接挂在目标下。"
               >
                 <button
                   type="button"
@@ -347,7 +346,6 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                             <StatusDot status={stageStatus} />
                             <OverdueTag state={stageOverdue} />
                           </div>
-                          <span className="stage-affil">目标：{goal.title}</span>
                           {stage.description ? (
                             <p className="stage-desc">{stage.description}</p>
                           ) : null}
@@ -421,9 +419,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                           ))}
                         </ul>
                       ) : (
-                        <p className="muted-line stage-empty">
-                          这个阶段还没有事项。为它添加一个事项后，事项全部完成时阶段会自动完成。
-                        </p>
+                        <p className="muted-line stage-empty">这个阶段还没有事项。</p>
                       )}
                     </article>
                   )
@@ -463,9 +459,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                 ))}
               </ul>
             ) : (
-              <p className="muted-line">
-                暂时没有直接关联到目标的事项。事项也可以只关联到某个阶段。
-              </p>
+              <p className="muted-line">没有直接挂在目标下的事项，它们都在各个阶段里。</p>
             )}
           </section>
         </div>
@@ -502,11 +496,9 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
               ))}
             </ul>
             {goal.members.length <= 1 ? (
-              <p className="side-hint">
-                还没有其他成员。添加成员后，可以一起推进这个目标，并把事项指派给对方。
-              </p>
+              <p className="side-hint">添加成员后，可以一起推进这个目标，并把事项指派给对方。</p>
             ) : (
-              <p className="side-hint">成员都可以查看、编辑、完成或删除阶段与事项，并指派负责人。</p>
+              <p className="side-hint">成员都可以查看、编辑、完成阶段与事项，并指派负责人。</p>
             )}
           </section>
 
@@ -534,7 +526,7 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
               </div>
             </div>
             <p className="side-hint">
-              点一下勾选框先标记为进行中，再点一次才完成；循环事项完成一期后自动推进。
+              点一下勾选框标记为进行中，再点一次完成；循环事项完成一期后自动推进。
             </p>
           </section>
         </aside>

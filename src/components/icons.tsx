@@ -177,11 +177,18 @@ export const ListIcon = (p: IconProps) => (
   </Base>
 )
 
+/* 墨色方印 + 松绿原点 + 上扬路径：知所向，从容到 */
 export const LogoMark = ({ size = 34 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-    <rect x="3" y="4" width="18" height="18" rx="4" fill="#6C5CE7" stroke="#1C1B1A" strokeWidth="2" />
-    <rect x="16" y="14" width="14" height="14" rx="3.2" fill="#0E9F98" stroke="#1C1B1A" strokeWidth="2" />
-    <path d="M22 20.5l2.2 2.2 4-4" stroke="#FFFDF8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="31" cy="9" r="4.2" fill="#F2B233" stroke="#1C1B1A" strokeWidth="2" />
+    <rect x="1.5" y="1.5" width="37" height="37" rx="10.5" fill="#211E1A" />
+    <circle cx="13" cy="12.5" r="3.2" fill="#8FB3A0" />
+    <path
+      d="M10.5 28.5c8 0 13.5-4 17-11.5"
+      stroke="#F5F2EA"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      fill="none"
+    />
+    <circle cx="28" cy="15" r="2.6" fill="#F5F2EA" />
   </svg>
 )

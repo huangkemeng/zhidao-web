@@ -6,7 +6,6 @@ import { navigate } from '../lib/router'
 import type { RouteInfo } from '../lib/router'
 import type { TaskItem, TodayResp } from '../lib/types'
 import { useApp } from '../state/AppContext'
-import { GuideCard } from '../components/GuideCard'
 import { TaskDrawer } from '../components/TaskDrawer'
 import { TaskRow } from '../components/TaskRow'
 import { EmptyState, Spinner } from '../components/ui'
@@ -74,7 +73,6 @@ export function TodayPage({ route }: { route: RouteInfo }) {
   const overdue = sortTasks(data?.overdue || [])
   const todayItems = sortTasks(data?.today || [])
   const completed = sortTasks(data?.completed || [])
-  const pendingTotal = overdue.length + todayItems.length
   const dateLabel = formatFull(data?.date || todayStr())
 
   return (
@@ -83,7 +81,7 @@ export function TodayPage({ route }: { route: RouteInfo }) {
         <div>
           <p className="eyebrow">{dateLabel}</p>
           <h1 className="page-title">今日</h1>
-          <p className="page-sub">先做最重要的那件，其他的交给日历和团队。</p>
+          <p className="page-sub">一天做不完所有事，先做最重要的那件。</p>
         </div>
         <div className="page-head-actions">
           <div className="segmented scope-switch" role="group" aria-label="查看范围">
@@ -109,23 +107,18 @@ export function TodayPage({ route }: { route: RouteInfo }) {
         </div>
       </header>
 
-      <GuideCard />
-
       <section className="today-stats" aria-label="今日概览">
-        <div className="stat-card stat-overdue">
-          <span className="stat-label">逾期</span>
-          <strong className="stat-num">{overdue.length}</strong>
-          <span className="stat-hint">件需要尽快处理</span>
+        <div className="stat-card">
+          <span className="stat-label">逾期未办</span>
+          <strong className={`stat-num ${overdue.length ? 'is-alert' : ''}`}>{overdue.length}</strong>
         </div>
-        <div className="stat-card stat-today">
-          <span className="stat-label">今天要做</span>
+        <div className="stat-card">
+          <span className="stat-label">今日待办</span>
           <strong className="stat-num">{todayItems.length}</strong>
-          <span className="stat-hint">个事项排在今天</span>
         </div>
-        <div className="stat-card stat-done">
-          <span className="stat-label">今日已完成</span>
+        <div className="stat-card">
+          <span className="stat-label">已完成</span>
           <strong className="stat-num">{completed.length}</strong>
-          <span className="stat-hint">件已经打勾</span>
         </div>
       </section>
 
@@ -137,7 +130,7 @@ export function TodayPage({ route }: { route: RouteInfo }) {
           </button>
         </div>
       ) : loading && !data ? (
-        <Spinner label="正在整理今天的事项…" />
+        <Spinner label="正在打开今日…" />
       ) : (
         <>
           {overdue.length > 0 ? (
@@ -145,12 +138,11 @@ export function TodayPage({ route }: { route: RouteInfo }) {
               <div className="section-head">
                 <div className="section-title-group">
                   <span className="section-mark section-mark-overdue">
-                    <ClockIcon size={16} />
+                    <ClockIcon size={15} />
                   </span>
                   <h2>逾期</h2>
                   <span className="count-pill count-pill-red">{overdue.length}</span>
                 </div>
-                <span className="section-note">已过结束时间，尽快处理或调整时间</span>
               </div>
               <ul className="task-list">
                 {overdue.map((t) => (
@@ -169,9 +161,6 @@ export function TodayPage({ route }: { route: RouteInfo }) {
                 <h2>今天要做</h2>
                 <span className="count-pill">{todayItems.length}</span>
               </div>
-              {pendingTotal > 0 ? (
-                <span className="section-note">按开始、结束时间与优先级排序，循环事项完成后会自动推进</span>
-              ) : null}
             </div>
             {todayItems.length > 0 ? (
               <ul className="task-list">
@@ -181,11 +170,11 @@ export function TodayPage({ route }: { route: RouteInfo }) {
               </ul>
             ) : (
               <EmptyState
-                title={overdue.length > 0 ? '今天没有新安排的事项' : '今天还没有安排事项'}
+                title={overdue.length > 0 ? '今天没有新安排' : '今天还空着'}
                 description={
                   overdue.length > 0
-                    ? '先处理上面的逾期事项，或者从目标里再拆一个今天能完成的事项。'
-                    : '从目标出发，拆出一个今天就能完成的事项；完成它，目标才会向前一步。循环的事项每天会自动出现。'
+                    ? '先处理上面的逾期事项，或者从目标里拆一件今天能完成的事。'
+                    : '从目标里拆一件今天能完成的事，或者随手记一条待办。'
                 }
               >
                 <button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}>
@@ -208,11 +197,10 @@ export function TodayPage({ route }: { route: RouteInfo }) {
                 aria-expanded={completedOpen}
               >
                 <span className="section-mark section-mark-done">✓</span>
-                <h2>今日已完成</h2>
+                <h2>已完成</h2>
                 <span className="count-pill count-pill-green">{completed.length}</span>
                 {completedOpen ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
               </button>
-              <span className="section-note">循环事项仅完成当天可撤销</span>
             </div>
             {completedOpen ? (
               completed.length > 0 ? (
@@ -222,7 +210,7 @@ export function TodayPage({ route }: { route: RouteInfo }) {
                   ))}
                 </ul>
               ) : (
-                <p className="muted-line">今天还没有完成的事项，完成一件后会出现在这里。</p>
+                <p className="muted-line">今天还没有完成的事项。</p>
               )
             ) : null}
           </section>

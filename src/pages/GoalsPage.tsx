@@ -115,7 +115,7 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
         <div>
           <p className="eyebrow">目标地图</p>
           <h1 className="page-title">目标</h1>
-          <p className="page-sub">目标是方向，阶段是路线，事项是今天要做的事。</p>
+          <p className="page-sub">把想法拆成能完成的下一步。</p>
         </div>
         <div className="page-head-actions">
           <div className="segmented view-switch" role="group" aria-label="视图切换">
@@ -155,20 +155,6 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
         </div>
       </header>
 
-      <div className="hierarchy-strip" role="note" aria-label="层级说明">
-        <div className="hierarchy-flow">
-          <span className="level-badge level-goal">目标</span>
-          <span className="hierarchy-arrow">→</span>
-          <span className="level-badge level-stage">阶段</span>
-          <span className="hierarchy-arrow">→</span>
-          <span className="level-badge level-task">事项</span>
-        </div>
-        <p>
-          先写目标（想达成的结果，如「能熟练使用英语交流」），再拆阶段（如「考四级」），最后列出事项（如「学习从句」）。
-          相关事项请挂在目标或阶段下，用完成事项来推进目标；临时杂事可建为独立事项。
-        </p>
-      </div>
-
       {goalsError && goals.length === 0 ? (
         <div className="error-block">
           <p>{goalsError}</p>
@@ -181,7 +167,7 @@ export function GoalsPage({ route }: { route: RouteInfo }) {
       ) : goals.length === 0 ? (
         <EmptyState
           title="还没有目标"
-          description="先写下一个真正想达成的目标，再把它拆成阶段，以及今天就能完成的事项。"
+          description="从一个真正想达成的目标开始，剩下的可以慢慢拆。"
         >
           <button
             type="button"

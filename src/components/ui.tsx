@@ -44,11 +44,11 @@ export function StatusDot({ status }: { status: DisplayStatus }) {
 }
 
 /**
- * 时间维度标识，与完成状态分开显示：正常（绿）、逾期（黄）、严重逾期（红）。
- * state 为 null 表示没有设置时间，不存在逾期状态，此时不展示。
+ * 时间维度标识，与完成状态分开显示：逾期（黄）、严重逾期（红）。
+ * state 为 null 表示没有设置时间；正常状态不打标，保持界面安静。
  */
 export function OverdueTag({ state }: { state: OverdueState | null }) {
-  if (!state) return null
+  if (!state || state === 'normal') return null
   return (
     <span className={`overdue-tag overdue-tag-${state}`} title={`时间状态：${OVERDUE_STATE_LABEL[state]}`}>
       <i className="overdue-tag-mark" aria-hidden="true" />

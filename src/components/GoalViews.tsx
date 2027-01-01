@@ -14,7 +14,6 @@ import {
   sortTasks,
   stageCompactTime,
   stageDisplayStatus,
-  stageOverdueState,
 } from '../lib/format'
 import type { OverdueState } from '../lib/format'
 import type { Goal, TaskItem } from '../lib/types'
@@ -38,7 +37,7 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
 }
 
 function DueChip({ dueDate, overdueState }: { dueDate: string; overdueState: OverdueState | null }) {
-  if (!dueDate) return <span className="due-chip due-chip-none">不设达成时间</span>
+  if (!dueDate) return null
   const overdue = overdueState === 'severe'
   return (
     <span className={`due-chip ${overdue ? 'is-overdue' : ''}`}>
@@ -85,7 +84,6 @@ export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
       aria-label={`目标：${goal.title}`}
     >
       <div className="goal-card-top">
-        <LevelBadge kind="goal" />
         <StatusDot status={status} />
         <OverdueTag state={overdueState} />
         <span className="goal-card-spacer" />
@@ -203,7 +201,7 @@ export function QuadrantView({
         </label>
       </div>
 
-      <p className="muted-line">拖拽事项到其他象限，可直接修改它的重要与紧急程度。</p>
+      <p className="quad-empty-line" />
 
       <div className="quadrant-grid">
         {QUADRANTS.map((q) => {
@@ -372,7 +370,6 @@ export function BoardView({
               >
                 <header className="board-col-head">
                   <button type="button" className="board-col-title" onClick={() => onOpenGoal(goal.id)}>
-                    <LevelBadge kind="goal" />
                     <span>{goal.title}</span>
                   </button>
                   <div className="board-col-meta">
@@ -387,7 +384,6 @@ export function BoardView({
                   {stageGroups.map(({ stage, tasks }) => {
                     const isOpen = openOverrides[stage.id] ?? stage.id === defaultOpenStage
                     const stageStatus = stageDisplayStatus(stage.id, goal.tasks)
-                    const stageOverdue = stageOverdueState(stage, goal.tasks)
                     return (
                       <div
                         key={stage.id}
@@ -407,8 +403,6 @@ export function BoardView({
                           <ChevronRightIcon size={14} className="board-stage-chev" />
                           <LevelBadge kind="stage" />
                           <span className="board-stage-title">{stage.title}</span>
-                          <StatusDot status={stageStatus} />
-                          <OverdueTag state={stageOverdue} />
                           <span className="board-stage-due">
                             {stageCompactTime(stage.startDate, stage.dueDate)}
                           </span>

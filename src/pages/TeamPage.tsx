@@ -71,7 +71,7 @@ export function TeamPage() {
         <div>
           <p className="eyebrow">一起推进</p>
           <h1 className="page-title">团队</h1>
-          <p className="page-sub">看看指派给我的事项，以及团队正在共享的目标。</p>
+          <p className="page-sub">别人交给你的事，和你们一起推进的目标。</p>
         </div>
       </header>
 
@@ -95,7 +95,6 @@ export function TeamPage() {
                 <h2>指派给我的事项</h2>
                 <span className="count-pill">{assigned.length}</span>
               </div>
-              <span className="section-note">按开始、结束时间与优先级排序，逾期事项优先出现在今日</span>
             </div>
 
             {assigned.length > 0 ? (
@@ -107,7 +106,7 @@ export function TeamPage() {
             ) : (
               <EmptyState
                 title="暂时没有指派给你的事项"
-                description="当团队成员在共享目标里把事项指派给你时，会出现在这里。你也可以先进入共享目标自己新建一个事项。"
+                description="当队友在共享目标里把事项指派给你时，它会出现在这里。"
               >
                 <button type="button" className="btn btn-ghost" onClick={() => navigate('/goals')}>
                   查看目标
@@ -125,7 +124,6 @@ export function TeamPage() {
                 <h2>共享目标</h2>
                 <span className="count-pill">{sharedGoals.length}</span>
               </div>
-              <span className="section-note">成员都可以查看与编辑目标下的阶段和所有事项</span>
             </div>
 
             {sharedGoals.length > 0 ? (
@@ -137,7 +135,7 @@ export function TeamPage() {
             ) : (
               <EmptyState
                 title="还没有共享目标"
-                description="进入任意目标详情，点击「管理成员」添加成员后，它就会成为共享目标，团队可以一起推进并互相指派事项。"
+                description="进入一个目标，添加成员后它就会出现在这里，你们可以一起推进。"
               >
                 <button type="button" className="btn btn-ghost" onClick={() => navigate('/goals')}>
                   去目标里选择一个目标

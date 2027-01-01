@@ -15,12 +15,11 @@ import {
   avatarTone,
   describeRecurrence,
   quadrantOfTask,
-  taskDisplayStatus,
   taskOverdueState,
 } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { TaskItem } from '../lib/types'
-import { OverdueTag, StatusDot } from './ui'
+import { OverdueTag } from './ui'
 import { CheckIcon, EditIcon, RepeatIcon } from './icons'
 
 interface TaskRowProps {
@@ -60,7 +59,6 @@ export function TaskRow({
   const loopEnded = task.isRecurring && task.status === 'ended'
   const doing = task.status === 'doing'
   const done = task.completed || task.status === 'done' || task.status === 'ended'
-  const taskStatus = taskDisplayStatus(task)
   // 已完成（含循环结束）的事项不可再改状态，勾选框直接置灰禁用。
   const toggleLocked = done
   const displayDate = !task.isRecurring && task.dueDate ? task.dueDate : task.occurDate || task.dueDate
@@ -193,14 +191,12 @@ export function TaskRow({
 
       <div className="task-main">
         <div className="task-title-line">
-          <span className="level-badge level-task level-badge-sm">事项</span>
           <span
             className="task-title"
             title={task.description ? `${task.title}\n${task.description}` : task.title}
           >
             {task.title}
           </span>
-          <StatusDot status={taskStatus} />
           {task.isRecurring ? (
             <span className={`recur-chip ${loopEnded ? 'is-ended' : ''}`}>
               <RepeatIcon size={12} />
