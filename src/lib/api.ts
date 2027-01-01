@@ -17,9 +17,9 @@ const TOKEN_KEY = 'zhidao_token'
 // 请求超时时间：3 分钟。
 const REQUEST_TIMEOUT_MS = 3 * 60 * 1000
 
-// 后端地址按优先级取值：Worker 部署时由 worker/index.js 注入的运行时配置 →
-// 构建时的 VITE_API_BASE_URL → 本地开发默认 localhost:8787；生产构建两者都没
-// 有时走同源（请求 <当前域名>/api/*）。
+// 后端地址统一用变量 VITE_API_BASE_URL，按优先级取值：Worker 部署时由
+// worker/index.js 注入的运行时配置 → 构建时内联的 VITE_API_BASE_URL → 本地
+// 开发默认 localhost:8787；生产构建两者都没有时走同源（请求 <当前域名>/api/*）。
 interface RuntimeConfig {
   apiBaseUrl?: string
 }

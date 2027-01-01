@@ -17,29 +17,22 @@ npm run deploy
 
 本项目只有前端，需要一个提供 `/api/*` 的后端才能登录使用。后端由 [zhidao-serverless](https://github.com/huangkemeng/zhidao-serverless) 提供（Cloudflare Workers + Neon PostgreSQL，免费额度即可跑通）：打开该仓库，按它的说明点一键部署按钮、配好 `DATABASE_URL` 与 `AUTH_SECRET`，就能得到形如 `https://zhidao-serverless.<你的子域>.workers.dev` 的地址。
 
-这个地址就是下面要填的 `API_BASE_URL`。
+这个地址就是下面要填的 `VITE_API_BASE_URL`。
 
 ### 部署后只需设置一个运行时变量
 
-后端地址在**运行时**读取：`worker/index.js` 会在返回 `index.html` 时把 Worker 的环境变量 `API_BASE_URL` 注入 `window.__ZHIDAO_CONFIG__`，前端据此发请求。克隆源码直接部署也能用，之后想改后端地址只需要改变量，**不需要重新构建**：
+后端地址统一用变量 `VITE_API_BASE_URL`：`worker/index.js` 会在返回 `index.html` 时把 Worker 的同名环境变量注入 `window.__ZHIDAO_CONFIG__`，前端据此发请求。克隆源码直接部署也能用，之后想改后端地址只需要改变量，**不需要重新构建**：
 
 - Cloudflare 控制台：Worker → **Settings → Variables and Secrets** 添加**运行时**变量：
 
   | 变量名 | 值 | 说明 |
   | --- | --- | --- |
-  | `API_BASE_URL` | 你的后端地址，如 `https://zhidao-serverless.<你的子域>.workers.dev` | 必填，需带 `https://`，结尾斜杠会被自动去掉 |
+  | `VITE_API_BASE_URL` | 你的后端地址，如 `https://zhidao-serverless.<你的子域>.workers.dev` | 必填，需带 `https://`，结尾斜杠会被自动去掉 |
 
-- 命令行部署：`npx wrangler deploy --var API_BASE_URL:https://zhidao-serverless.<你的子域>.workers.dev`，或写入 `wrangler.toml` 的 `[vars]` 段。
+- 命令行部署：`npx wrangler deploy --var VITE_API_BASE_URL:https://zhidao-serverless.<你的子域>.workers.dev`，或写入 `wrangler.toml` 的 `[vars]` 段。
 - 不设置该变量时，前端默认请求**同源** `/api/*`，适合 API 与前端部署在同一个域名下的场景。
 
-注意区分两个变量，作用不同：
-
-| 变量 | 何时读取 | 用途 |
-| --- | --- | --- |
-| `API_BASE_URL` | 运行时（由 Worker 注入页面） | 部署到 Workers 时配置后端地址，推荐 |
-| `VITE_API_BASE_URL` | 构建时（由 Vite 内联进产物） | 本地开发 / 预览时配置后端地址，写在 `.env.local` |
-
-运行时变量改完保存即生效；构建时变量改完需要重新构建。两者同时存在时以运行时注入为准。
+同一个变量名在两种场景生效：本地开发 / 构建预览时由 Vite 从 `.env.local` 等文件读取并内联进产物；部署到 Workers 后由 Worker 在运行时注入页面，改完保存即生效。两者同时存在时以运行时注入为准。
 
 ### 其他注意事项
 
