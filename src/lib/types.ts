@@ -25,6 +25,7 @@ export interface Stage {
   startDate: string
   dueDate: string
   status: 'active' | 'completed'
+  sortOrder: number
   createdAt: string
   completedAt: string
   progress: Progress
@@ -50,6 +51,7 @@ export interface TaskItem {
   urgent: boolean
   quadrant: string
   status: 'pending' | 'doing' | 'done' | 'ended'
+  sortOrder: number
   completed: boolean
   overdue: boolean
   completedAt: string
@@ -105,6 +107,7 @@ export interface TodayResp {
   date: string
   overdue: TaskItem[]
   today: TaskItem[]
+  unplanned: TaskItem[]
   completed: TaskItem[]
 }
 
@@ -115,6 +118,22 @@ export interface CalendarResp {
 export interface TeamResp {
   assigned: TaskItem[]
   sharedGoals: Goal[]
+}
+
+export interface ReviewGoal {
+  id: string
+  title: string
+  dueDate: string
+  status: 'active' | 'completed'
+  progress: Progress
+}
+
+export interface ReviewWeekResp {
+  start: string
+  end: string
+  completed: TaskItem[]
+  overdue: TaskItem[]
+  goals: ReviewGoal[]
 }
 
 export interface TaskPayload {

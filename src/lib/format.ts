@@ -53,6 +53,7 @@ function compareBoolFirst(a = false, b = false): number {
 
 /** 通用排序字段：目标只有结束时间，阶段有开始与结束时间，事项另有紧急与重要 */
 export interface SortableItem {
+  sortOrder?: number
   startDate?: string
   dueDate?: string
   urgent?: boolean
@@ -62,10 +63,13 @@ export interface SortableItem {
 
 /**
  * 目标 / 阶段 / 事项共用的显示排序：
- * 开始时间 → 结束时间 → 紧急 → 重要 → 创建时间。
- * 没有开始时间时用结束时间顶上；时间为空、时间为空的排最后。
+ * 手动排序值 → 开始时间 → 结束时间 → 紧急 → 重要 → 创建时间。
+ * 排序值 0 表示未手动排序；一旦不相等按数字升序（未排序的排在前），
+ * 相等时回退到时间与优先级的默认规则。
  */
 export function compareCommonOrder(a: SortableItem, b: SortableItem): number {
+  const orderDiff = (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+  if (orderDiff !== 0) return orderDiff
   const timeDiff = compareSortTime(
     sortTimeOf(a.startDate || '', a.dueDate || ''),
     sortTimeOf(b.startDate || '', b.dueDate || ''),

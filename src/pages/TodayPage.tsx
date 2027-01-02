@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
-import { formatFull, formatMD, todayStr } from '../lib/date'
+import { formatFull, formatMD, relativeDue, todayStr } from '../lib/date'
 import { sortTasks } from '../lib/format'
 import { navigate } from '../lib/router'
 import type { RouteInfo } from '../lib/router'
@@ -9,7 +9,13 @@ import { useApp } from '../state/AppContext'
 import { TaskDrawer } from '../components/TaskDrawer'
 import { TaskRow } from '../components/TaskRow'
 import { EmptyState, Spinner } from '../components/ui'
-import { ChevronDownIcon, ChevronRightIcon, ClockIcon, PlusIcon } from '../components/icons'
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  DiamondIcon,
+  PlusIcon,
+} from '../components/icons'
 
 export function TodayPage({ route }: { route: RouteInfo }) {
   const { goals, dataVersion, refreshAll, toast, notifyError } = useApp()
@@ -20,6 +26,7 @@ export function TodayPage({ route }: { route: RouteInfo }) {
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<TaskItem | null>(null)
   const [completedOpen, setCompletedOpen] = useState(true)
+  const [unplannedOpen, setUnplannedOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -65,6 +72,41 @@ export function TodayPage({ route }: { route: RouteInfo }) {
     }
   }
 
+  // 行内快捷动作复用整量更新接口：只改目标字段，其余保持原样。
+  const buildPayload = (task: TaskItem) => ({
+    goalId: task.goalId,
+    stageId: task.stageId,
+    title: task.title,
+    description: task.description,
+    assigneeId: task.assigneeId,
+    startDate: task.startDate,
+    dueDate: task.dueDate,
+    isRecurring: task.isRecurring,
+    important: task.important,
+    urgent: task.urgent,
+    recurrence: task.isRecurring ? task.recurrence : null,
+  })
+
+  const planToday = async (task: TaskItem) => {
+    try {
+      await api.updateTask(task.id, { ...buildPayload(task), startDate: todayStr() })
+      toast('已加入今天')
+      await refreshAll()
+    } catch (err) {
+      notifyError(err)
+    }
+  }
+
+  const reschedule = async (task: TaskItem, date: string) => {
+    try {
+      await api.updateTask(task.id, { ...buildPayload(task), dueDate: date })
+      toast(`已改到 ${relativeDue(date)}`)
+      await refreshAll()
+    } catch (err) {
+      notifyError(err)
+    }
+  }
+
   const switchScope = (next: 'mine' | 'all') => {
     if (next === scope) return
     navigate(next === 'all' ? '/today?scope=all' : '/today', true)
@@ -72,6 +114,7 @@ export function TodayPage({ route }: { route: RouteInfo }) {
 
   const overdue = sortTasks(data?.overdue || [])
   const todayItems = sortTasks(data?.today || [])
+  const unplanned = sortTasks(data?.unplanned || [])
   const completed = sortTasks(data?.completed || [])
   const dateLabel = formatFull(data?.date || todayStr())
 
@@ -146,7 +189,13 @@ export function TodayPage({ route }: { route: RouteInfo }) {
               </div>
               <ul className="task-list">
                 {overdue.map((t) => (
-                  <TaskRow key={t.key || t.id} task={t} onToggle={toggleTask} onEdit={setEditing} />
+                  <TaskRow
+                    key={t.key || t.id}
+                    task={t}
+                    onToggle={toggleTask}
+                    onEdit={setEditing}
+                    onReschedule={reschedule}
+                  />
                 ))}
               </ul>
             </section>
@@ -174,7 +223,9 @@ export function TodayPage({ route }: { route: RouteInfo }) {
                 description={
                   overdue.length > 0
                     ? '先处理上面的逾期事项，或者从目标里拆一件今天能完成的事。'
-                    : '从目标里拆一件今天能完成的事，或者随手记一条待办。'
+                    : unplanned.length > 0
+                      ? '把下面未计划里的一件加入今天，或者随手记一条新待办。'
+                      : '从目标里拆一件今天能完成的事，或者随手记一条待办。'
                 }
               >
                 <button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}>
@@ -186,6 +237,44 @@ export function TodayPage({ route }: { route: RouteInfo }) {
                 </button>
               </EmptyState>
             )}
+          </section>
+
+          <section className="today-section">
+            <div className="section-head">
+              <button
+                type="button"
+                className="section-title-group section-toggle"
+                onClick={() => setUnplannedOpen((v) => !v)}
+                aria-expanded={unplannedOpen}
+              >
+                <span className="section-mark section-mark-stage">
+                  <DiamondIcon size={15} />
+                </span>
+                <h2>未计划</h2>
+                <span className="count-pill">{unplanned.length}</span>
+                {unplannedOpen ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
+              </button>
+            </div>
+            {unplannedOpen ? (
+              unplanned.length > 0 ? (
+                <>
+                  <p className="muted-line">截止还没到、也没定下哪天做的事项。挑几件加入今天，其余留给以后。</p>
+                  <ul className="task-list">
+                    {unplanned.map((t) => (
+                      <TaskRow
+                        key={t.key || t.id}
+                        task={t}
+                        onToggle={toggleTask}
+                        onEdit={setEditing}
+                        onPlanToday={planToday}
+                      />
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="muted-line">没有未计划的事项，每件事都有明确的安排。</p>
+              )
+            ) : null}
           </section>
 
           <section className="today-section">

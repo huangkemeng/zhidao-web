@@ -2,6 +2,8 @@
 
 知到（zhidao）的前端项目，基于 React + TypeScript + Vite，通过 HTTP API 与后端交互。
 
+页面：今日（逾期 / 今天要做 / 未计划 / 已完成）、目标（列表、四象限、看板、详情）、日历、回顾（按周）、团队、我的。目标详情里阶段顺序即路线图、阶段内事项顺序即执行序，支持手动上移 / 下移，并标出「当前阶段」。
+
 [![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/huangkemeng/zhidao-web)
 
 ## 部署到 Cloudflare Workers
@@ -76,7 +78,7 @@ npm run lint
 src/
   components/   通用组件
   lib/          API 封装、类型、日期与路由工具
-  pages/        页面
+  pages/        页面（今日 / 目标 / 日历 / 回顾 / 团队 / 我的）
   state/        全局状态与会话管理
 worker/
   index.js      Workers 部署入口：托管静态资源并向页面注入运行时配置

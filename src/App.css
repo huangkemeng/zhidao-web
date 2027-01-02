@@ -755,6 +755,21 @@
   padding: 6px 2px 2px;
 }
 
+/* 当前阶段：与看板默认展开的阶段同一判断，标出「你现在在这里」 */
+.stage-block.is-current {
+  border-color: var(--pine);
+}
+
+.stage-current-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--pine-soft);
+  color: var(--pine-deep);
+  white-space: nowrap;
+}
+
 .detail-side {
   display: flex;
   flex-direction: column;
@@ -1639,6 +1654,93 @@
   margin-top: 10px;
 }
 
+/* ========== 回顾 ========== */
+
+.review-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.review-nav-label {
+  min-width: 104px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.review-goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-goal-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--card);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.review-goal-item:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-soft);
+}
+
+.review-goal-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.review-goal-main strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.review-goal-main small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.review-goal-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 180px;
+}
+
+.review-goal-progress .hero-progress-track {
+  flex: 1 1 auto;
+}
+
+.review-goal-progress small {
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
 /* ========== 响应式页面 ========== */
 @media (max-width: 1100px) {
   .cal-layout,
@@ -1719,6 +1821,13 @@
   }
   .stage-actions {
     width: 100%;
+  }
+  .review-goal-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .review-goal-progress {
+    flex: 0 0 auto;
   }
   .stage-actions .btn {
     flex: 1 1 auto;

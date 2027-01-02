@@ -12,6 +12,7 @@ import { GoalsPage } from './pages/GoalsPage'
 import { GoalDetailPage } from './pages/GoalDetailPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { TeamPage } from './pages/TeamPage'
+import { ReviewPage } from './pages/ReviewPage'
 import { MePage } from './pages/MePage'
 
 function Splash({ label = '正在加载知到…' }: { label?: string }) {
@@ -66,6 +67,12 @@ function renderAuthed(route: RouteInfo) {
       return (
         <Shell route={route}>
           <TeamPage />
+        </Shell>
+      )
+    case 'review':
+      return (
+        <Shell route={route}>
+          <ReviewPage route={route} />
         </Shell>
       )
     case 'me':

@@ -1767,6 +1767,31 @@ ul {
   color: var(--ink-3);
 }
 
+/* 今日页行内快捷动作：逾期顺延、未计划加入今天 */
+.task-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.task-quick-btn {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  padding: 1px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.task-quick-btn:hover {
+  border-color: var(--ink-2);
+}
+
 .task-path {
   border: none;
   background: none;
@@ -1842,6 +1867,50 @@ ul {
 
 .task-row:hover .task-edit,
 .task-edit:focus-visible {
+  opacity: 1;
+}
+
+/* ---------- 事项行内排序：上移 / 下移 ---------- */
+.task-order,
+.stage-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.task-order-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.task-order-btn:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+.task-order-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.task-order {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.task-row:hover .task-order,
+.task-order:focus-within {
   opacity: 1;
 }
 

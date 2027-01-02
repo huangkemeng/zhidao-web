@@ -2,10 +2,12 @@ import { useState } from 'react'
 import type { DragEvent, MouseEvent } from 'react'
 import { useApp } from '../state/AppContext'
 import {
+  addDays,
   datePart,
   formatDateTimeShort,
   formatMD,
   formatMDTime,
+  nextMonday,
   relativeDue,
   timePart,
   todayStr,
@@ -20,12 +22,16 @@ import {
 import { navigate } from '../lib/router'
 import type { TaskItem } from '../lib/types'
 import { OverdueTag } from './ui'
-import { CheckIcon, EditIcon, RepeatIcon } from './icons'
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, EditIcon, RepeatIcon } from './icons'
 
 interface TaskRowProps {
   task: TaskItem
   onToggle: (task: TaskItem) => void | Promise<void>
   onEdit: (task: TaskItem) => void
+  onPlanToday?: (task: TaskItem) => void | Promise<void>
+  onReschedule?: (task: TaskItem, date: string) => void
+  onMoveUp?: (task: TaskItem) => void | Promise<void>
+  onMoveDown?: (task: TaskItem) => void | Promise<void>
   hidePath?: boolean
   showPathLabels?: boolean
   compact?: boolean
@@ -42,6 +48,10 @@ export function TaskRow({
   task,
   onToggle,
   onEdit,
+  onPlanToday,
+  onReschedule,
+  onMoveUp,
+  onMoveDown,
   hidePath,
   showPathLabels = false,
   compact,
@@ -74,6 +84,9 @@ export function TaskRow({
   const overdueWarn = overdueState === 'overdue'
   const showRange =
     !done && !isFutureOccurrence && !task.isRecurring && Boolean(task.startDate) && task.startDate !== displayDay
+  // 行内快捷动作只在今日页启用：逾期非循环可顺延，未计划（未设开始时间）非循环可加入今天。
+  const canReschedule = Boolean(onReschedule) && !task.isRecurring && !done && overdue
+  const canPlanToday = Boolean(onPlanToday) && !task.isRecurring && !done && task.startDate === ''
 
   const dateText = done
     ? task.completedAt
@@ -229,6 +242,52 @@ export function TaskRow({
             )}
           </span>
           <OverdueTag state={overdueState} />
+          {canReschedule && onReschedule ? (
+            <span className="task-quick">
+              <button
+                type="button"
+                className="task-quick-btn"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void onReschedule(task, todayStr())
+                }}
+              >
+                改到今天
+              </button>
+              <button
+                type="button"
+                className="task-quick-btn"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void onReschedule(task, addDays(todayStr(), 1))
+                }}
+              >
+                明天
+              </button>
+              <button
+                type="button"
+                className="task-quick-btn"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void onReschedule(task, nextMonday())
+                }}
+              >
+                下周一
+              </button>
+            </span>
+          ) : null}
+          {canPlanToday && onPlanToday ? (
+            <button
+              type="button"
+              className="task-quick-btn"
+              onClick={(e) => {
+                e.stopPropagation()
+                void onPlanToday(task)
+              }}
+            >
+              加入今天
+            </button>
+          ) : null}
           <span className="assignee-chip" title={`负责人：${assigneeName}`}>
             <span className={`avatar avatar-xs tone-${avatarTone(assigneeName)}`}>
               {assigneeName.slice(0, 1)}
@@ -241,6 +300,37 @@ export function TaskRow({
           ) : null}
         </div>
       </div>
+
+      {onMoveUp || onMoveDown ? (
+        <span className="task-order">
+          <button
+            type="button"
+            className="task-order-btn"
+            disabled={!onMoveUp || busy}
+            onClick={(e) => {
+              e.stopPropagation()
+              void onMoveUp?.(task)
+            }}
+            aria-label={`上移事项：${task.title}`}
+            title="上移"
+          >
+            <ChevronUpIcon size={14} />
+          </button>
+          <button
+            type="button"
+            className="task-order-btn"
+            disabled={!onMoveDown || busy}
+            onClick={(e) => {
+              e.stopPropagation()
+              void onMoveDown?.(task)
+            }}
+            aria-label={`下移事项：${task.title}`}
+            title="下移"
+          >
+            <ChevronDownIcon size={14} />
+          </button>
+        </span>
+      ) : null}
 
       {showEdit ? (
         <button

@@ -558,7 +558,7 @@ export function TaskDrawer({
         <p className="field-hint">
           {isRecurring
             ? '循环事项按日期排期；开始时间可选时分，日期不能晚于首次日期。'
-            : '结束时间必填；开始与结束时间均可选时分，开始不能晚于结束。'}
+            : '结束时间必填；开始与结束时间均可选时分，开始不能晚于结束。开始时间一到，未完成的事项会自动进「今天要做」。'}
         </p>
 
         <div className="recurrence-box">

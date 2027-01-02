@@ -97,6 +97,15 @@ export const RepeatIcon = (p: IconProps) => (
   </Base>
 )
 
+/* 回顾：合上的本子 + 一道回看的折角 */
+export const ReviewIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19.5V17.5H6.5A2 2 0 0 0 4.5 19.5z" />
+    <path d="M4.5 19.5A2 2 0 0 0 6.5 21.5H19.5v-4" />
+    <path d="M9 8.5h7M9 12h4.5" />
+  </Base>
+)
+
 export const ChevronLeftIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M14.5 5.5L8 12l6.5 6.5" />
@@ -112,6 +121,12 @@ export const ChevronRightIcon = (p: IconProps) => (
 export const ChevronDownIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5.5 9L12 15.5 18.5 9" />
+  </Base>
+)
+
+export const ChevronUpIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5.5 15L12 8.5 18.5 15" />
   </Base>
 )
 

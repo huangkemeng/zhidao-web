@@ -11,6 +11,7 @@ import {
   LogoMark,
   MeIcon,
   PlusIcon,
+  ReviewIcon,
   TeamIcon,
   TodayIcon,
 } from './icons'
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { key: 'today', label: '今日', path: '/today', icon: TodayIcon },
   { key: 'goals', label: '目标', path: '/goals', icon: GoalsIcon },
   { key: 'calendar', label: '日历', path: '/calendar', icon: CalendarIcon },
+  { key: 'review', label: '回顾', path: '/review', icon: ReviewIcon },
   { key: 'team', label: '团队', path: '/team', icon: TeamIcon },
   { key: 'me', label: '我的', path: '/me', icon: MeIcon },
 ] as const

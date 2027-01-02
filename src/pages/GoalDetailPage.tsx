@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
-import { formatYMD, formatYMDTime, todayStr } from '../lib/date'
+import { formatYMD, formatYMDTime, nowTime, todayStr } from '../lib/date'
 import {
   avatarTone,
+  defaultOpenStageId,
   goalDisplayStatus,
   goalOverdueState,
   sortStages,
@@ -21,7 +22,9 @@ import { MemberModal } from '../components/MemberModal'
 import { ConfirmDialog, EmptyState, LevelBadge, OverdueTag, Spinner, StatusDot } from '../components/ui'
 import {
   CheckSquareIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
+  ChevronUpIcon,
   ClockIcon,
   DiamondIcon,
   EditIcon,
@@ -147,6 +150,51 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
     }
   }
 
+  // 阶段顺序即路线图：在未完成的阶段里对调相邻两项，整体按展示顺序提交。
+  const moveStage = async (stage: Stage, dir: -1 | 1) => {
+    if (!goal) return
+    const ordered = sortStages(goal.stages)
+    const activeIds = ordered.filter((s) => s.status === 'active').map((s) => s.id)
+    const doneIds = ordered.filter((s) => s.status !== 'active').map((s) => s.id)
+    const idx = activeIds.indexOf(stage.id)
+    const next = idx + dir
+    if (idx < 0 || next < 0 || next >= activeIds.length) return
+    ;[activeIds[idx], activeIds[next]] = [activeIds[next], activeIds[idx]]
+    try {
+      await api.reorderStages(goal.id, [...activeIds, ...doneIds])
+      toast('阶段顺序已保存')
+      await refreshAll()
+    } catch (err) {
+      notifyError(err)
+    }
+  }
+
+  // 阶段内事项顺序即执行序：只在未完成（或已完成）组内对调，保持分组展示不跳变。
+  const moveTask = async (task: TaskItem, dir: -1 | 1) => {
+    if (!goal) return
+    const list = sortTasks(
+      goal.tasks.filter((t) => (task.stageId ? t.stageId === task.stageId : !t.stageId)),
+    )
+    const openIds = list
+      .filter((t) => t.status === 'pending' || t.status === 'doing')
+      .map((t) => t.id)
+    const doneIds = list
+      .filter((t) => t.status !== 'pending' && t.status !== 'doing')
+      .map((t) => t.id)
+    const ids = task.status === 'pending' || task.status === 'doing' ? openIds : doneIds
+    const idx = ids.indexOf(task.id)
+    const next = idx + dir
+    if (idx < 0 || next < 0 || next >= ids.length) return
+    ;[ids[idx], ids[next]] = [ids[next], ids[idx]]
+    try {
+      await api.reorderTasks([...openIds, ...doneIds])
+      toast('事项顺序已保存')
+      await refreshAll()
+    } catch (err) {
+      notifyError(err)
+    }
+  }
+
   if (loading && !goal) {
     return (
       <div className="page goal-detail-page">
@@ -187,7 +235,13 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
       ? Math.min(100, Math.round((goal.progress.done / goal.progress.total) * 100))
       : 0
   const orderedStages = sortStages(goal.stages)
+  const activeStageIds = orderedStages.filter((s) => s.status === 'active').map((s) => s.id)
+  // 「你现在在这里」：与看板默认展开的阶段保持同一判断。
+  const currentStageId = defaultOpenStageId(orderedStages, `${todayStr()}T${nowTime()}`)
   const directTasks = sortTasks(goal.tasks.filter((t) => !t.stageId))
+  const directOpenCount = directTasks.filter(
+    (t) => t.status === 'pending' || t.status === 'doing',
+  ).length
   const pendingCount = goal.tasks.filter((t) => t.status === 'pending').length
   const doingCount = goal.tasks.filter((t) => t.status === 'doing').length
   const doneCount = goal.tasks.filter((t) => t.status === 'done').length
@@ -328,21 +382,30 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
               <div className="stage-list">
                 {orderedStages.map((stage) => {
                   const stageTasks = sortTasks(goal.tasks.filter((t) => t.stageId === stage.id))
+                  const stageOpenCount = stageTasks.filter(
+                    (t) => t.status === 'pending' || t.status === 'doing',
+                  ).length
                   const stageStatus = stageDisplayStatus(stage.id, goal.tasks)
                   const stageDone = stageStatus === 'done'
                   const stageOverdue = stageOverdueState(stage, goal.tasks)
+                  const isActive = stage.status === 'active'
+                  const stageOrderIdx = activeStageIds.indexOf(stage.id)
+                  const isCurrent = stage.id === currentStageId
                   return (
                     <article
                       key={stage.id}
                       className={`stage-block ${stageDone ? 'is-completed' : ''} ${
                         stageOverdue === 'severe' ? 'is-overdue' : ''
-                      } ${stageOverdue === 'overdue' ? 'is-overdue-warn' : ''}`}
+                      } ${stageOverdue === 'overdue' ? 'is-overdue-warn' : ''} ${
+                        isCurrent ? 'is-current' : ''
+                      }`}
                     >
                       <header className="stage-block-head">
                         <div className="stage-block-title">
                           <div className="stage-title-line">
                             <LevelBadge kind="stage" />
                             <h3>{stage.title}</h3>
+                            {isCurrent ? <span className="stage-current-tag">当前阶段</span> : null}
                             <StatusDot status={stageStatus} />
                             <OverdueTag state={stageOverdue} />
                           </div>
@@ -379,6 +442,30 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
                           </div>
                         </div>
                         <div className="stage-actions">
+                          {isActive ? (
+                            <span className="stage-order">
+                              <button
+                                type="button"
+                                className="task-order-btn"
+                                disabled={stageOrderIdx <= 0}
+                                onClick={() => void moveStage(stage, -1)}
+                                aria-label={`上移阶段：${stage.title}`}
+                                title="上移（路线图中更靠前）"
+                              >
+                                <ChevronUpIcon size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                className="task-order-btn"
+                                disabled={stageOrderIdx >= activeStageIds.length - 1}
+                                onClick={() => void moveStage(stage, 1)}
+                                aria-label={`下移阶段：${stage.title}`}
+                                title="下移（路线图中更靠后）"
+                              >
+                                <ChevronDownIcon size={14} />
+                              </button>
+                            </span>
+                          ) : null}
                           <button
                             type="button"
                             className="btn btn-ghost btn-sm"
@@ -408,15 +495,25 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
 
                       {stageTasks.length > 0 ? (
                         <ul className="task-list stage-task-list">
-                          {stageTasks.map((t) => (
-                            <TaskRow
-                              key={t.id}
-                              task={t}
-                              onToggle={toggleTask}
-                              onEdit={(task) => setTaskModal({ mode: 'edit', task })}
-                              hidePath
-                            />
-                          ))}
+                          {stageTasks.map((t, i) => {
+                            // sortTasks 先未完成、后已完成：展示序号就是未完成组内的序号
+                            const open = i < stageOpenCount
+                            return (
+                              <TaskRow
+                                key={t.id}
+                                task={t}
+                                onToggle={toggleTask}
+                                onEdit={(task) => setTaskModal({ mode: 'edit', task })}
+                                onMoveUp={open && i > 0 ? () => void moveTask(t, -1) : undefined}
+                                onMoveDown={
+                                  open && i < stageOpenCount - 1
+                                    ? () => void moveTask(t, 1)
+                                    : undefined
+                                }
+                                hidePath
+                              />
+                            )
+                          })}
                         </ul>
                       ) : (
                         <p className="muted-line stage-empty">这个阶段还没有事项。</p>
@@ -448,15 +545,23 @@ export function GoalDetailPage({ route }: { route: RouteInfo }) {
             </div>
             {directTasks.length > 0 ? (
               <ul className="task-list">
-                {directTasks.map((t) => (
-                  <TaskRow
-                    key={t.id}
-                    task={t}
-                    onToggle={toggleTask}
-                    onEdit={(task) => setTaskModal({ mode: 'edit', task })}
-                    hidePath
-                  />
-                ))}
+                {directTasks.map((t, i) => {
+                  // sortTasks 先未完成、后已完成：展示序号就是未完成组内的序号
+                  const open = i < directOpenCount
+                  return (
+                    <TaskRow
+                      key={t.id}
+                      task={t}
+                      onToggle={toggleTask}
+                      onEdit={(task) => setTaskModal({ mode: 'edit', task })}
+                      onMoveUp={open && i > 0 ? () => void moveTask(t, -1) : undefined}
+                      onMoveDown={
+                        open && i < directOpenCount - 1 ? () => void moveTask(t, 1) : undefined
+                      }
+                      hidePath
+                    />
+                  )
+                })}
               </ul>
             ) : (
               <p className="muted-line">没有直接挂在目标下的事项，它们都在各个阶段里。</p>

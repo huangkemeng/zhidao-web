@@ -26,7 +26,7 @@ export function useLocation(): string {
 }
 
 export interface RouteInfo {
-  name: 'login' | 'register' | 'today' | 'goals' | 'goalDetail' | 'calendar' | 'team' | 'me' | 'notFound'
+  name: 'login' | 'register' | 'today' | 'goals' | 'goalDetail' | 'calendar' | 'team' | 'review' | 'me' | 'notFound'
   pathname: string
   query: URLSearchParams
   goalId?: string
@@ -44,6 +44,7 @@ export function parseRoute(location: string): RouteInfo {
   if (goalMatch) return { name: 'goalDetail', pathname, query, goalId: goalMatch[1] }
   if (pathname === '/calendar') return { name: 'calendar', pathname, query }
   if (pathname === '/team') return { name: 'team', pathname, query }
+  if (pathname === '/review') return { name: 'review', pathname, query }
   if (pathname === '/me') return { name: 'me', pathname, query }
   return { name: 'notFound', pathname, query }
 }

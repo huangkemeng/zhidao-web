@@ -4,6 +4,7 @@ import type {
   GoalListResp,
   GoalResp,
   OkResp,
+  ReviewWeekResp,
   StageResp,
   TaskItem,
   TaskPayload,
@@ -153,6 +154,8 @@ export const api = {
     body: { title: string; description: string; startDate: string; dueDate: string },
   ) => request<StageResp>({ method: 'PUT', path: `/stages/${id}`, body }),
   deleteStage: (id: string) => request<OkResp>({ method: 'DELETE', path: `/stages/${id}` }),
+  reorderStages: (goalId: string, ids: string[]) =>
+    request<OkResp>({ method: 'POST', path: `/goals/${goalId}/stages/reorder`, body: { ids } }),
 
   createTask: (body: TaskPayload) => request<TaskResp>({ method: 'POST', path: '/tasks', body }),
   updateTask: (id: string, body: TaskPayload) =>
@@ -162,6 +165,8 @@ export const api = {
     request<TaskResp>({ method: 'POST', path: `/tasks/${id}/complete` }),
   endLoop: (id: string) => request<TaskResp>({ method: 'POST', path: `/tasks/${id}/end-loop` }),
   deleteTask: (id: string) => request<OkResp>({ method: 'DELETE', path: `/tasks/${id}` }),
+  reorderTasks: (ids: string[]) =>
+    request<OkResp>({ method: 'POST', path: '/tasks/reorder', body: { ids } }),
 
   today: (scope: 'mine' | 'all') =>
     request<TodayResp>({ method: 'GET', path: `/today?scope=${scope}` }),
@@ -171,6 +176,11 @@ export const api = {
       path: `/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
     }),
   team: () => request<TeamResp>({ method: 'GET', path: '/team' }),
+  reviewWeek: (start: string) =>
+    request<ReviewWeekResp>({
+      method: 'GET',
+      path: `/reviews/week?start=${encodeURIComponent(start)}`,
+    }),
 }
 
 export type { TaskItem }

@@ -38,6 +38,20 @@ export function addDays(s: string, n: number): string {
   return toDateStr(d)
 }
 
+/** 从今天起算的下一个周一（今天为周一时返回下周一） */
+export function nextMonday(): string {
+  const d = new Date()
+  const diff = ((8 - d.getDay()) % 7) || 7
+  return toDateStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff))
+}
+
+/** 某日所在周的周一（周一为一周的开始） */
+export function weekStartOf(s: string): string {
+  const d = parseDate(s)
+  const offset = (d.getDay() + 6) % 7
+  return toDateStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() - offset))
+}
+
 export function diffDays(a: string, b: string): number {
   const da = Date.UTC(...(datePart(a).split('-').map(Number) as [number, number, number]))
   const db = Date.UTC(...(datePart(b).split('-').map(Number) as [number, number, number]))
